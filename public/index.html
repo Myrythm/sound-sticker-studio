@@ -1,888 +1,723 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StikerWA Audio Studio</title>
+  <title>Sound Sticker Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M7 3h12.5L27 10.5V23a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z' fill='%23FFC83D'/%3E%3Cpath d='M19.5 3v4.5a3 3 0 0 0 3 3H27Z' fill='%23E3A80F'/%3E%3Cpath d='M10 13.5v5M14 11v10M18 14.5v3' stroke='%231A1E27' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('sound-sticker-theme'); } catch (e) {}
+      if (theme !== 'dark' && theme !== 'light') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@600;700;800&family=Geist:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="4" />
-            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none" />
-          </svg>
-        </span>
-        <span class="brand-name">StikerWA Studio</span>
+        <svg class="brand-mark" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+          <path d="M7 3h12.5L27 10.5V23a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z" fill="#FFC83D" />
+          <path d="M19.5 3v4.5a3 3 0 0 0 3 3H27Z" fill="#E3A80F" />
+          <path d="M10 13.5v5M14 11v10M18 14.5v3" stroke="#1A1E27" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+        <span class="brand-name">Sound Sticker Studio</span>
       </div>
 
-      <nav class="mode-switch" role="tablist" aria-label="Pilih mode pembuatan">
-        <button type="button" class="mode-btn is-active" id="modeDirectBtn" role="tab" aria-selected="true" data-mode="direct">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-          </svg>
-          <span>Langsung</span>
-        </button>
-        <button type="button" class="mode-btn" id="modeSeparateBtn" role="tab" aria-selected="false" data-mode="separate">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="4" y1="21" x2="4" y2="14" />
-            <line x1="4" y1="10" x2="4" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="12" />
-            <line x1="12" y1="8" x2="12" y2="3" />
-            <line x1="20" y1="21" x2="20" y2="16" />
-            <line x1="20" y1="12" x2="20" y2="3" />
-            <line x1="1" y1="14" x2="7" y2="14" />
-            <line x1="9" y1="8" x2="15" y2="8" />
-            <line x1="17" y1="16" x2="23" y2="16" />
-          </svg>
-          <span>Edit Terpisah</span>
-        </button>
-      </nav>
-
       <div class="topbar-actions">
-        <button type="button" id="openLastResultBtn" class="btn btn-secondary hidden">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
+        <button type="button" id="resetProjectBtn" class="btn btn-ghost hidden">Start over</button>
+        <button type="button" id="themeToggleBtn" class="icon-btn theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
-          <span>Hasil</span>
-        </button>
-        <button type="button" id="renderBtn" class="btn btn-primary" disabled>
-          <svg class="icon-ready" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3v12" />
-            <path d="m8 11 4 4 4-4" />
-            <path d="M5 20h14" />
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
           </svg>
-          <span class="spinner" aria-hidden="true"></span>
-          <span id="renderBtnLabel">Ekspor Stiker</span>
         </button>
       </div>
     </div>
   </header>
 
   <main class="workspace">
-    <!-- LEFT COLUMN: PRIMARY CANVAS STAGE + EXPORT RESULTS -->
-    <section class="stage-col">
-      <div class="surface stage-surface">
-        <div class="stage-head">
-          <div class="stage-meta">
-            <span class="meta-label" id="stageModeBadge">Langsung</span>
-            <span class="meta-dot" aria-hidden="true"></span>
-            <span class="meta-value tabular-nums" id="outputDurationPill">0.0s</span>
-            <span class="pill pill-warn hidden" id="webpCapBadge" title="Stiker WebP WA dibatasi 10 detik, MP4 dan Audio tetap penuh">WebP max 10s</span>
-          </div>
-          <div class="stage-tools">
-            <button type="button" class="icon-btn" id="toggleMuteBtn" title="Bisukan / Nyalakan suara preview" aria-label="Bisukan suara preview">
-              <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-              <svg class="icon-sound-off hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <line x1="23" y1="9" x2="17" y2="15" />
-                <line x1="17" y1="9" x2="23" y2="15" />
-              </svg>
-            </button>
-            <button type="button" class="icon-btn" id="resetProjectBtn" title="Reset semua media" aria-label="Reset semua media">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
-            </button>
-          </div>
+    <!-- PREVIEW: the cutting mat -->
+    <section class="stage-col" aria-label="Preview">
+      <div class="mat" id="mat">
+        <div class="mat-head">
+          <p class="mat-status" id="matStatus">No clip yet</p>
+          <span class="pill pill-signal hidden" id="webpCapBadge" title="WhatsApp stickers stop at 10 seconds. The video and audio files keep the full length.">Sticker stops at 10 s</span>
+          <button type="button" class="icon-btn icon-btn-mat" id="toggleMuteBtn" aria-label="Mute preview" aria-pressed="false" title="Mute preview">
+            <svg class="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg class="icon-sound-off hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
         </div>
 
-        <!-- 1:1 Interactive Crop & Zoom Preview Stage -->
-        <div class="square-stage bg-checker" id="squareStage">
-          <div class="stage-empty" id="stageEmpty">
-            <input type="file" id="primaryVideoInput" class="sr-only" accept="video/*,.webp,.gif,.mkv,.mov,.avi" />
-            <label for="primaryVideoInput" class="drop-trigger" id="stageDropzone">
-              <span class="drop-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
+        <div class="stage-frame">
+          <span class="mark mark-tl" aria-hidden="true"></span>
+          <span class="mark mark-tr" aria-hidden="true"></span>
+          <span class="mark mark-bl" aria-hidden="true"></span>
+          <span class="mark mark-br" aria-hidden="true"></span>
+
+          <div class="square-stage is-empty" id="squareStage" aria-label="Sticker preview. Drag to reposition, use the arrow keys to move, plus and minus to zoom.">
+            <div class="stage-empty" id="stageEmpty">
+              <input type="file" id="primaryVideoInput" class="sr-only" tabindex="-1" aria-hidden="true" accept="video/*,.webp,.gif,.mkv,.mov,.avi" />
+              <div class="drop-zone" id="stageDropzone">
+                <svg class="drop-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <path d="M12 8v8M8 12h8" />
                 </svg>
-              </span>
-              <span class="drop-title" id="dropTitle">Pilih video atau seret ke sini</span>
-              <span class="drop-sub">MP4, MOV, WebM, GIF, WebP — atau impor tautan di kanan</span>
-            </label>
-          </div>
+                <p class="drop-title">Drop a video, GIF or sticker here</p>
+                <button type="button" class="btn btn-signal" data-pick="video">Choose a file</button>
+                <p class="drop-sub">Or paste a YouTube, TikTok, Instagram, Threads or X link anywhere on this page.</p>
+              </div>
+            </div>
 
-          <video id="previewVideo" class="stage-video hidden" playsinline preload="auto" draggable="false"></video>
-          <audio id="previewAudio" preload="auto"></audio>
+            <video id="previewVideo" class="stage-video hidden" playsinline preload="auto" draggable="false"></video>
+            <audio id="previewAudio" preload="auto"></audio>
 
-          <!-- 3x3 Rule-of-Thirds Crop Guide Overlay (shown while dragging / zooming) -->
-          <div class="crop-grid-overlay" id="cropGridOverlay" aria-hidden="true">
-            <span class="crop-line-v crop-line-v1"></span>
-            <span class="crop-line-v crop-line-v2"></span>
-            <span class="crop-line-h crop-line-h1"></span>
-            <span class="crop-line-h crop-line-h2"></span>
-            <div class="crop-hud-pill tabular-nums" id="cropHudReadout">1.00×</div>
-          </div>
+            <div class="crop-grid-overlay" id="cropGridOverlay" aria-hidden="true">
+              <span class="crop-line-v crop-line-v1"></span>
+              <span class="crop-line-v crop-line-v2"></span>
+              <span class="crop-line-h crop-line-h1"></span>
+              <span class="crop-line-h crop-line-h2"></span>
+            </div>
 
-          <!-- Live Caption Overlay -->
-          <div class="caption-layer hidden" id="captionLayer" aria-hidden="true">
-            <div class="caption-text caption-top" id="captionTopPreview"></div>
-            <div class="caption-text caption-bottom" id="captionBottomPreview"></div>
-          </div>
+            <div class="caption-layer hidden" id="captionLayer" aria-hidden="true">
+              <div class="caption-text caption-top" id="captionTopPreview"></div>
+              <div class="caption-text caption-bottom" id="captionBottomPreview"></div>
+            </div>
 
-          <!-- Loading Overlay -->
-          <div class="stage-loading hidden" id="stageLoading">
-            <span class="spinner spinner-dark is-visible"></span>
-            <span id="stageLoadingText">Memproses media...</span>
+            <div class="stage-loading hidden" id="stageLoading" role="status">
+              <span class="spinner spinner-light is-visible" aria-hidden="true"></span>
+              <span id="stageLoadingText">Loading…</span>
+            </div>
           </div>
         </div>
 
-        <!-- Minimal Transport Bar -->
-        <div class="transport-bar" id="transportBar">
-          <button type="button" class="btn-play" id="playPauseBtn" disabled aria-label="Putar atau jeda preview">
-            <svg class="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+        <div class="transport-bar">
+          <button type="button" class="btn-play" id="playPauseBtn" disabled aria-label="Play preview" title="Play (Space)">
+            <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <polygon points="7 4 20 12 7 20 7 4" />
             </svg>
-            <svg class="icon-pause hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <svg class="icon-pause hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <rect x="6" y="4" width="4" height="16" rx="1" />
               <rect x="14" y="4" width="4" height="16" rx="1" />
             </svg>
           </button>
-
-          <div class="scrub-wrap">
-            <input type="range" id="previewScrub" class="range-input scrub-range" min="0" max="1000" value="0" disabled aria-label="Scrub timeline" />
-          </div>
-
-          <div class="transport-time tabular-nums">
+          <input type="range" id="previewScrub" class="range-input range-on-mat" min="0" max="1000" value="0" disabled aria-label="Preview position" />
+          <p class="transport-time tabular-nums" aria-live="off">
             <span id="currentTimeText">00:00.0</span>
             <span class="time-sep">/</span>
             <span id="totalTimeText">00:00.0</span>
+          </p>
+        </div>
+
+        <div class="frame-tools is-disabled" id="frameTools" inert>
+          <div class="seg-group seg-on-mat" id="hudFitGroup" role="group" aria-label="Framing">
+            <button type="button" class="seg-btn is-active" data-fit="cover" aria-pressed="true" title="Fill the square and crop the edges">Fill</button>
+            <button type="button" class="seg-btn" data-fit="contain" aria-pressed="false" title="Show the whole frame with a background">Fit</button>
+          </div>
+
+          <div class="zoom-controls">
+            <button type="button" class="icon-btn icon-btn-mat" id="zoomOutBtn" aria-label="Zoom out" title="Zoom out (-)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+            <input type="range" id="hudZoomRange" class="range-input range-on-mat" min="1" max="3" step="0.05" value="1" aria-label="Zoom" />
+            <button type="button" class="icon-btn icon-btn-mat" id="zoomInBtn" aria-label="Zoom in" title="Zoom in (+)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+            <span class="zoom-value tabular-nums" id="hudZoomVal">1.0×</span>
+          </div>
+
+          <button type="button" class="text-btn text-btn-mat" id="hudResetCropBtn" disabled>Reset framing</button>
+        </div>
+
+        <div class="mat-footer">
+        <div class="bg-row hidden" id="bgModeRow">
+          <span class="bg-label" id="bgLabel">Background</span>
+          <div class="bg-swatches" id="bgModeGroup" role="group" aria-labelledby="bgLabel">
+            <button type="button" class="bg-swatch bg-swatch-clear is-active" data-bg="transparent" aria-pressed="true" title="Transparent"><span class="sr-only">Transparent</span></button>
+            <button type="button" class="bg-swatch" data-bg="black" style="--sw:#000000" aria-pressed="false" title="Black"><span class="sr-only">Black</span></button>
+            <button type="button" class="bg-swatch" data-bg="white" style="--sw:#FFFFFF" aria-pressed="false" title="White"><span class="sr-only">White</span></button>
           </div>
         </div>
 
-        <!-- Tactile Crop & Zoom HUD Bar -->
-        <div class="crop-hud-bar" id="cropHudBar">
-          <div class="zoom-controls">
-            <button type="button" class="hud-icon-btn" id="zoomOutBtn" title="Perkecil (Zoom Out)" aria-label="Perkecil zoom" disabled>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            </button>
-            <input type="range" id="hudZoomRange" class="range-input zoom-slider" min="1" max="3" step="0.05" value="1" disabled aria-label="Zoom video" />
-            <button type="button" class="hud-icon-btn" id="zoomInBtn" title="Perbesar (Zoom In)" aria-label="Perbesar zoom" disabled>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            </button>
-            <span class="zoom-badge tabular-nums" id="hudZoomVal">1.00×</span>
-          </div>
-
-          <div class="hud-right">
-            <div class="seg-group seg-compact" id="hudFitGroup" role="group" aria-label="Mode bingkai cepat">
-              <button type="button" class="seg-btn is-active" data-fit="cover">Crop</button>
-              <button type="button" class="seg-btn" data-fit="contain">Fit</button>
-            </div>
-            <button type="button" class="hud-reset-btn" id="hudResetCropBtn" title="Reset crop dan zoom" disabled>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-              </svg>
-              <span>Reset</span>
-            </button>
-          </div>
+        <p class="mat-hint hidden" id="stageHint">Drag the preview to reposition. Scroll, or press + and -, to zoom.</p>
         </div>
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: SINGLE ARCHITECTURAL INSPECTOR SURFACE -->
-    <section class="inspector-col">
-      <div class="surface inspector-surface">
-        <!-- 2-Tab Inspector Header -->
-        <div class="inspector-tabs" role="tablist" aria-label="Panel pengaturan">
-          <button type="button" class="inspector-tab is-active" id="tabSourceBtn" role="tab" aria-selected="true" data-inspector-tab="source">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="23 7 16 12 23 17 23 7" />
-              <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-            </svg>
-            <span>Sumber &amp; Klip</span>
-          </button>
-          <button type="button" class="inspector-tab" id="tabFrameBtn" role="tab" aria-selected="false" data-inspector-tab="frame">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 2v14a2 2 0 0 0 2 2h14" />
-              <path d="M18 22V8a2 2 0 0 0-2-2H2" />
-            </svg>
-            <span>Bingkai &amp; Teks</span>
-          </button>
-        </div>
-
-        <!-- TAB 1: SUMBER & KLIP -->
-        <div class="inspector-pane" id="inspectorPaneSource" role="tabpanel" aria-labelledby="tabSourceBtn">
-          <!-- Media Source Section -->
-          <div class="inspector-section">
-            <div class="section-head">
-              <h2 class="micro-heading">Sumber Media</h2>
-              <div class="platform-tags" aria-label="Platform didukung">
-                <span class="plat-pill" data-plat="youtube">YT</span>
-                <span class="plat-pill" data-plat="tiktok">TikTok</span>
-                <span class="plat-pill" data-plat="instagram">IG</span>
-                <span class="plat-pill" data-plat="threads">Threads</span>
-                <span class="plat-pill" data-plat="x">X</span>
-              </div>
+    <!-- SETTINGS: one ordered flow -->
+    <section class="inspector-col" aria-label="Sticker settings">
+      <div class="panel">
+        <ol class="steps">
+          <!-- 1. CLIP -->
+          <li class="step" id="stepClip">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">1</span>
+              <h2 class="step-title">Clip</h2>
             </div>
 
-            <div class="source-stack">
-              <!-- Video Slot -->
-              <div class="source-group" id="videoSlotBlock">
-                <div class="source-slot" id="videoSlot">
-                  <div class="source-info">
-                    <span class="source-icon">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="23 7 16 12 23 17 23 7" />
-                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-                      </svg>
-                    </span>
-                    <div class="source-text">
-                      <span class="source-label">Video / Stiker</span>
-                      <span class="source-name" id="videoFileName">Belum ada file</span>
-                    </div>
-                  </div>
-                  <div class="source-actions">
-                    <label for="primaryVideoInput" class="btn btn-outline btn-sm">File</label>
-                  </div>
+            <div class="step-body">
+              <div class="file-slot" id="videoSlot">
+                <span class="file-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="23 7 16 12 23 17 23 7" />
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                  </svg>
+                </span>
+                <div class="file-text">
+                  <span class="file-name" id="videoFileName">No clip yet</span>
+                  <span class="file-meta tabular-nums" id="videoFileMeta">MP4, MOV, WebM, GIF or WebP</span>
                 </div>
-
-                <form class="url-bar" id="videoUrlForm" novalidate>
-                  <div class="url-input-wrap">
-                    <svg class="url-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                    </svg>
-                    <input type="url" id="videoUrlInput" placeholder="Tempel link YT, TikTok, IG, Threads, X..." autocomplete="off" />
-                  </div>
-                  <button type="submit" id="fetchVideoUrlBtn" class="btn btn-subtle btn-sm">
-                    <svg class="icon-ready" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 3v12" />
-                      <path d="m7 10 5 5 5-5" />
-                      <path d="M5 21h14" />
-                    </svg>
-                    <span class="spinner spinner-dark" aria-hidden="true"></span>
-                    <span>Ambil</span>
-                  </button>
-                </form>
+                <button type="button" class="btn btn-secondary btn-sm" id="videoPickLabel" data-pick="video">Choose file</button>
               </div>
 
-              <!-- Separate Audio Slot (Mode 2 Only) -->
-              <div class="source-group hidden" id="audioSlot">
-                <div class="source-slot">
-                  <input type="file" id="separateAudioInput" class="sr-only" accept="audio/*,video/*,.mp3,.ogg,.wav,.m4a,.aac,.opus" />
-                  <div class="source-info">
-                    <span class="source-icon source-icon-audio">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 18V5l12-2v13" />
-                        <circle cx="6" cy="18" r="3" />
-                        <circle cx="18" cy="16" r="3" />
-                      </svg>
-                    </span>
-                    <div class="source-text">
-                      <span class="source-label">Audio Terpisah</span>
-                      <span class="source-name" id="audioFileName">Belum ada audio (MP3/OGG/WAV/Link)</span>
-                    </div>
-                  </div>
-                  <div class="source-actions">
-                    <label for="separateAudioInput" class="btn btn-outline btn-sm">File</label>
-                    <button type="button" id="clearAudioBtn" class="icon-btn hidden" title="Hapus audio terpisah" aria-label="Hapus audio terpisah">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18" />
-                        <line x1="6" y1="6" x2="18" y2="18" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                <form class="url-bar" id="audioUrlForm" novalidate>
-                  <div class="url-input-wrap">
-                    <svg class="url-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M9 18V5l12-2v13" />
-                      <circle cx="6" cy="18" r="3" />
-                      <circle cx="18" cy="16" r="3" />
-                    </svg>
-                    <input type="url" id="audioUrlInput" placeholder="Tempel link YT, TikTok, IG, Threads, X untuk audio..." autocomplete="off" />
-                  </div>
-                  <button type="submit" id="fetchAudioUrlBtn" class="btn btn-subtle btn-sm">
-                    <svg class="icon-ready" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 3v12" />
-                      <path d="m7 10 5 5 5-5" />
-                      <path d="M5 21h14" />
-                    </svg>
+              <form class="link-form" id="videoUrlForm" novalidate>
+                <label class="field-label" for="videoUrlInput">Or import from a link</label>
+                <div class="link-row">
+                  <input type="url" id="videoUrlInput" class="text-input" placeholder="https://www.tiktok.com/@…" autocomplete="off" aria-describedby="videoUrlHint" />
+                  <button type="submit" id="fetchVideoUrlBtn" class="btn btn-secondary">
                     <span class="spinner spinner-dark" aria-hidden="true"></span>
-                    <span>Ambil</span>
+                    <span>Import</span>
                   </button>
-                </form>
-              </div>
+                </div>
+                <p class="field-hint" id="videoUrlHint">YouTube, TikTok, Instagram, Threads and X links work.</p>
+                <p class="field-error hidden" id="clipError"></p>
+              </form>
 
-              <!-- Optional Browser Cookie Row -->
-              <div class="cookie-row">
-                <label class="cookie-label" for="cookieBrowserSelect">
-                  <span>Cookie browser (opsional untuk tautan terbatas)</span>
-                  <select id="cookieBrowserSelect" class="cookie-select">
-                    <option value="">Tanpa Cookie</option>
+              <details class="inline-details" id="cookieDetails">
+                <summary>Link needs a sign-in?</summary>
+                <div class="inline-details-body">
+                  <label class="field-label" for="cookieBrowserSelect">Use the sign-in from</label>
+                  <select id="cookieBrowserSelect" class="select-input" aria-describedby="cookieHint">
+                    <option value="">No browser</option>
                     <option value="chrome">Chrome</option>
                     <option value="edge">Edge</option>
                     <option value="firefox">Firefox</option>
                     <option value="brave">Brave</option>
                   </select>
+                  <p class="field-hint" id="cookieHint">Opens private or age-restricted posts with the account you're signed in to in that browser. If it fails, close the browser and try again.</p>
+                </div>
+              </details>
+            </div>
+          </li>
+
+          <!-- 2. TRIM -->
+          <li class="step is-locked" id="stepTrim" inert>
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">2</span>
+              <h2 class="step-title">Trim</h2>
+              <span class="step-readout tabular-nums" id="videoRangeReadout"></span>
+            </div>
+
+            <div class="step-body">
+              <div class="trim">
+                <div class="trim-track" id="videoTrimTrack">
+                  <div class="trim-fill" id="videoTrimFill"></div>
+                  <div class="trim-playhead" id="videoPlayhead"></div>
+                </div>
+                <div class="dual-range">
+                  <input type="range" id="videoStartRange" min="0" max="10" step="0.05" value="0" aria-label="Clip start" />
+                  <input type="range" id="videoEndRange" min="0" max="10" step="0.05" value="6" aria-label="Clip end" />
+                </div>
+              </div>
+
+              <div class="field-row cols-2">
+                <label class="field">
+                  <span class="field-label">Start</span>
+                  <span class="unit-input">
+                    <input type="text" inputmode="decimal" id="videoStartInput" class="text-input tabular-nums" value="0" autocomplete="off" />
+                    <span class="unit" aria-hidden="true">s</span>
+                  </span>
+                </label>
+                <label class="field">
+                  <span class="field-label">End</span>
+                  <span class="unit-input">
+                    <input type="text" inputmode="decimal" id="videoEndInput" class="text-input tabular-nums" value="6" autocomplete="off" />
+                    <span class="unit" aria-hidden="true">s</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="control-row">
+                <span class="field-label" id="lengthLabel">Length</span>
+                <div class="chip-row" id="durationPresets" role="group" aria-labelledby="lengthLabel">
+                  <button type="button" class="chip-btn" data-dur="3" aria-pressed="false">3 s</button>
+                  <button type="button" class="chip-btn" data-dur="5" aria-pressed="false">5 s</button>
+                  <button type="button" class="chip-btn" data-dur="6" aria-pressed="false">6 s</button>
+                  <button type="button" class="chip-btn" data-dur="8" aria-pressed="false">8 s</button>
+                  <button type="button" class="chip-btn" data-dur="10" aria-pressed="false">10 s</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <span class="field-label" id="speedLabel">Speed</span>
+                <div class="seg-group" id="speedGroup" role="group" aria-labelledby="speedLabel">
+                  <button type="button" class="seg-btn" data-speed="0.5" aria-pressed="false">0.5×</button>
+                  <button type="button" class="seg-btn" data-speed="0.75" aria-pressed="false">0.75×</button>
+                  <button type="button" class="seg-btn is-active" data-speed="1" aria-pressed="true">1×</button>
+                  <button type="button" class="seg-btn" data-speed="1.25" aria-pressed="false">1.25×</button>
+                  <button type="button" class="seg-btn" data-speed="1.5" aria-pressed="false">1.5×</button>
+                  <button type="button" class="seg-btn" data-speed="2" aria-pressed="false">2×</button>
+                </div>
+              </div>
+            </div>
+          </li>
+
+          <!-- 3. SOUND -->
+          <li class="step is-locked" id="stepSound" inert>
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">3</span>
+              <h2 class="step-title">Sound</h2>
+            </div>
+
+            <div class="step-body">
+              <div class="seg-group seg-wide" role="group" aria-label="Sound source">
+                <button type="button" class="seg-btn is-active" id="modeDirectBtn" data-mode="direct" aria-pressed="true">Clip's own sound</button>
+                <button type="button" class="seg-btn" id="modeSeparateBtn" data-mode="separate" aria-pressed="false">Different audio</button>
+              </div>
+
+              <p class="note hidden" id="soundNote"></p>
+
+              <!-- Clip's own sound -->
+              <div class="sub-block" id="directAudioControls">
+                <label class="slider-field">
+                  <span class="slider-head">
+                    <span>Volume</span>
+                    <span class="slider-value tabular-nums" id="directVolVal">100%</span>
+                  </span>
+                  <input type="range" id="directVolRange" class="range-input" min="0" max="200" step="5" value="100" />
+                </label>
+              </div>
+
+              <!-- Different audio -->
+              <div class="sub-block hidden" id="audioSlot">
+                <input type="file" id="separateAudioInput" class="sr-only" tabindex="-1" aria-hidden="true" accept="audio/*,video/*,.mp3,.ogg,.wav,.m4a,.aac,.opus" />
+                <div class="file-slot">
+                  <span class="file-icon file-icon-audio" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18V5l12-2v13" />
+                      <circle cx="6" cy="18" r="3" />
+                      <circle cx="18" cy="16" r="3" />
+                    </svg>
+                  </span>
+                  <div class="file-text">
+                    <span class="file-name" id="audioFileName">No audio yet</span>
+                    <span class="file-meta tabular-nums" id="audioFileMeta">MP3, OGG, WAV, M4A, or a video with sound</span>
+                  </div>
+                  <div class="file-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="audioPickLabel" data-pick="audio">Choose file</button>
+                    <button type="button" id="clearAudioBtn" class="btn btn-ghost btn-sm hidden">Remove</button>
+                  </div>
+                </div>
+
+                <form class="link-form" id="audioUrlForm" novalidate>
+                  <label class="field-label" for="audioUrlInput">Or take the audio from a link</label>
+                  <div class="link-row">
+                    <input type="url" id="audioUrlInput" class="text-input" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" aria-describedby="audioUrlHint" />
+                    <button type="submit" id="fetchAudioUrlBtn" class="btn btn-secondary">
+                      <span class="spinner spinner-dark" aria-hidden="true"></span>
+                      <span>Import</span>
+                    </button>
+                  </div>
+                  <p class="field-hint" id="audioUrlHint">YouTube, TikTok, Instagram, Threads and X links work.</p>
+                  <p class="field-error hidden" id="audioError"></p>
+                </form>
+
+                <div class="waveform-box" id="waveformBox">
+                  <canvas id="waveformCanvas" width="560" height="80" aria-hidden="true"></canvas>
+                  <div class="wave-selection" id="waveSelection"></div>
+                  <div class="wave-playhead" id="wavePlayhead"></div>
+                  <div class="wave-empty" id="waveEmpty">Drop an audio file here</div>
+                </div>
+
+                <div class="audio-edit hidden" id="audioEditBlock">
+                  <div class="dual-range dual-range-wave">
+                    <input type="range" id="audioStartRange" min="0" max="10" step="0.05" value="0" aria-label="Audio start" />
+                    <input type="range" id="audioEndRange" min="0" max="10" step="0.05" value="6" aria-label="Audio end" />
+                  </div>
+
+                  <div class="field-row cols-2">
+                    <label class="field">
+                      <span class="field-label">Audio start</span>
+                      <span class="unit-input">
+                        <input type="text" inputmode="decimal" id="audioStartInput" class="text-input tabular-nums" value="0" autocomplete="off" />
+                        <span class="unit" aria-hidden="true">s</span>
+                      </span>
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Audio end</span>
+                      <span class="unit-input">
+                        <input type="text" inputmode="decimal" id="audioEndInput" class="text-input tabular-nums" value="6" autocomplete="off" />
+                        <span class="unit" aria-hidden="true">s</span>
+                      </span>
+                    </label>
+                  </div>
+                  <p class="field-hint tabular-nums" id="audioRangeReadout"></p>
+
+                  <label class="slider-field">
+                    <span class="slider-head">
+                      <span>Audio delay</span>
+                      <span class="slider-value tabular-nums" id="audioOffsetVal">0.00 s</span>
+                    </span>
+                    <input type="range" id="audioOffsetRange" class="range-input" min="-3" max="3" step="0.05" value="0" aria-describedby="offsetHint" />
+                    <span class="field-hint" id="offsetHint">Move right to start the audio later, left to start it earlier.</span>
+                  </label>
+
+                  <label class="slider-field">
+                    <span class="slider-head">
+                      <span>Audio volume</span>
+                      <span class="slider-value tabular-nums" id="audioVolVal">100%</span>
+                    </span>
+                    <input type="range" id="audioVolRange" class="range-input" min="0" max="200" step="5" value="100" />
+                  </label>
+
+                  <label class="slider-field" id="origAudioMixWrap">
+                    <span class="slider-head">
+                      <span>Keep the clip's sound</span>
+                      <span class="slider-value tabular-nums" id="origMixVal">Off</span>
+                    </span>
+                    <input type="range" id="origMixRange" class="range-input" min="0" max="100" step="5" value="0" />
+                  </label>
+
+                  <label class="check-row">
+                    <input type="checkbox" id="loopVideoCheck" checked />
+                    <span>Loop the clip until the audio ends</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="check-group" role="group" aria-label="Fades">
+                <label class="check-row">
+                  <input type="checkbox" id="fadeInCheck" />
+                  <span>Fade in</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="fadeOutCheck" />
+                  <span>Fade out</span>
                 </label>
               </div>
             </div>
-          </div>
+          </li>
 
-          <!-- Track 1: Video Trim & Speed -->
-          <div class="inspector-section" id="videoTrackPanel">
-            <div class="section-head">
-              <h2 class="micro-heading" id="videoTrackTitle">Potong Klip</h2>
-              <span class="meta-readout tabular-nums" id="videoRangeReadout">0.0s – 0.0s</span>
+          <!-- 4. CAPTION -->
+          <li class="step is-locked" id="stepCaption" inert>
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">4</span>
+              <h2 class="step-title">Caption <span class="step-optional">optional</span></h2>
             </div>
 
-            <div class="trim-bar-wrap">
-              <div class="trim-track" id="videoTrimTrack">
-                <div class="trim-fill" id="videoTrimFill"></div>
-                <div class="trim-playhead" id="videoPlayhead"></div>
+            <div class="step-body">
+              <div class="field-row cols-2">
+                <label class="field">
+                  <span class="field-label">Top text</span>
+                  <input type="text" id="topTextInput" class="text-input" maxlength="60" placeholder="When the bass drops" />
+                </label>
+                <label class="field">
+                  <span class="field-label">Bottom text</span>
+                  <input type="text" id="bottomTextInput" class="text-input" maxlength="60" placeholder="Me, every time" />
+                </label>
               </div>
-              <div class="dual-range">
-                <input type="range" id="videoStartRange" min="0" max="10" step="0.05" value="0" disabled aria-label="Mulai video" />
-                <input type="range" id="videoEndRange" min="0" max="10" step="0.05" value="6" disabled aria-label="Selesai video" />
+
+              <div class="text-style-row">
+                <div class="control-row">
+                  <span class="field-label" id="textColorLabel">Color</span>
+                  <div class="color-swatches" id="textColorGroup" role="group" aria-labelledby="textColorLabel">
+                    <button type="button" class="swatch is-active" data-color="#ffffff" style="--sw:#ffffff" aria-pressed="true" title="White"><span class="sr-only">White</span></button>
+                    <button type="button" class="swatch" data-color="#facc15" style="--sw:#facc15" aria-pressed="false" title="Yellow"><span class="sr-only">Yellow</span></button>
+                    <button type="button" class="swatch" data-color="#16a34a" style="--sw:#16a34a" aria-pressed="false" title="Green"><span class="sr-only">Green</span></button>
+                    <button type="button" class="swatch" data-color="#fb7185" style="--sw:#fb7185" aria-pressed="false" title="Pink"><span class="sr-only">Pink</span></button>
+                    <button type="button" class="swatch" data-color="#38bdf8" style="--sw:#38bdf8" aria-pressed="false" title="Blue"><span class="sr-only">Blue</span></button>
+                  </div>
+                </div>
+
+                <label class="slider-field text-size-field">
+                  <span class="slider-head">
+                    <span>Size</span>
+                    <span class="slider-value tabular-nums" id="fontSizeVal">42 px</span>
+                  </span>
+                  <input type="range" id="fontSizeRange" class="range-input" min="24" max="64" value="42" />
+                </label>
               </div>
             </div>
+          </li>
+          <!-- 5. EXPORT -->
+          <li class="step" id="stepExport">
+            <div class="step-head">
+              <span class="step-num" aria-hidden="true">5</span>
+              <h2 class="step-title">Export</h2>
+            </div>
 
+            <div class="step-body">
+        <details class="settings-details" id="stickerDetails">
+          <summary>
+            <span class="summary-text">
+              <span class="summary-title">Sticker details</span>
+              <span class="summary-sub">Pack name, author, frame rate and file size</span>
+            </span>
+            <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="settings-details-body">
             <div class="field-row cols-2">
               <label class="field">
-                <span>Mulai (s)</span>
-                <input type="number" id="videoStartInput" class="tabular-nums" min="0" step="0.1" value="0" disabled />
+                <span class="field-label">Pack name</span>
+                <input type="text" id="packNameInput" class="text-input" value="My sound stickers" maxlength="50" />
               </label>
               <label class="field">
-                <span>Selesai (s)</span>
-                <input type="number" id="videoEndInput" class="tabular-nums" min="0.2" step="0.1" value="6" disabled />
+                <span class="field-label">Author</span>
+                <input type="text" id="packAuthorInput" class="text-input" value="Sound Sticker Studio" maxlength="50" />
               </label>
             </div>
+            <p class="field-hint">WhatsApp shows these when someone opens the sticker's info.</p>
 
-            <div class="chip-row" id="durationPresets">
-              <span class="chip-label">Durasi</span>
-              <button type="button" class="chip-btn" data-dur="3">3s</button>
-              <button type="button" class="chip-btn" data-dur="5">5s</button>
-              <button type="button" class="chip-btn" data-dur="6">6s</button>
-              <button type="button" class="chip-btn" data-dur="8">8s</button>
-              <button type="button" class="chip-btn" data-dur="10">10s</button>
-            </div>
-
-            <!-- Mode 1: Compact Audio Volume -->
-            <div class="sub-block" id="directAudioControls">
-              <label class="slider-field">
-                <div class="slider-head">
-                  <span>Volume Audio</span>
-                  <span class="tabular-nums" id="directVolVal">100%</span>
-                </div>
-                <input type="range" id="directVolRange" class="range-input" min="0" max="200" step="5" value="100" />
-              </label>
-            </div>
-
-            <!-- Mode 2: Speed & Loop -->
-            <div class="sub-block hidden" id="videoSeparateControls">
-              <div class="field-inline">
-                <span class="field-label">Kecepatan</span>
-                <div class="seg-group" id="speedGroup">
-                  <button type="button" class="seg-btn" data-speed="0.5">0.5×</button>
-                  <button type="button" class="seg-btn" data-speed="0.75">0.75×</button>
-                  <button type="button" class="seg-btn is-active" data-speed="1">1×</button>
-                  <button type="button" class="seg-btn" data-speed="1.25">1.25×</button>
-                  <button type="button" class="seg-btn" data-speed="1.5">1.5×</button>
-                  <button type="button" class="seg-btn" data-speed="2">2×</button>
-                </div>
-              </div>
-
-              <label class="toggle-row">
-                <input type="checkbox" id="loopVideoCheck" checked />
-                <span>Loop video otomatis mengikuti durasi audio</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Track 2: Separate Audio Waveform & Sync (Mode 2 Only) -->
-          <div class="inspector-section hidden" id="audioTrackPanel">
-            <div class="section-head">
-              <h2 class="micro-heading">Audio &amp; Sinkronisasi</h2>
-              <span class="meta-readout tabular-nums" id="audioRangeReadout">Belum ada audio</span>
-            </div>
-
-            <div class="waveform-box" id="waveformBox">
-              <canvas id="waveformCanvas" width="560" height="72"></canvas>
-              <div class="wave-selection" id="waveSelection"></div>
-              <div class="wave-playhead" id="wavePlayhead"></div>
-              <div class="wave-empty" id="waveEmpty">Pilih audio terpisah atau seret file audio ke sini</div>
-            </div>
-
-            <div class="dual-range wave-ranges">
-              <input type="range" id="audioStartRange" min="0" max="10" step="0.05" value="0" disabled aria-label="Mulai audio" />
-              <input type="range" id="audioEndRange" min="0" max="10" step="0.05" value="6" disabled aria-label="Selesai audio" />
-            </div>
-
-            <div class="field-row cols-2">
-              <label class="field">
-                <span>Audio Mulai (s)</span>
-                <input type="number" id="audioStartInput" class="tabular-nums" min="0" step="0.1" value="0" disabled />
-              </label>
-              <label class="field">
-                <span>Audio Selesai (s)</span>
-                <input type="number" id="audioEndInput" class="tabular-nums" min="0.2" step="0.1" value="6" disabled />
-              </label>
-            </div>
-
-            <div class="slider-stack">
-              <label class="slider-field">
-                <div class="slider-head">
-                  <span>Offset Sinkronisasi</span>
-                  <span class="tabular-nums" id="audioOffsetVal">0.00s</span>
-                </div>
-                <input type="range" id="audioOffsetRange" class="range-input" min="-3" max="3" step="0.05" value="0" disabled />
-              </label>
-
-              <label class="slider-field">
-                <div class="slider-head">
-                  <span>Volume Audio Baru</span>
-                  <span class="tabular-nums" id="audioVolVal">100%</span>
-                </div>
-                <input type="range" id="audioVolRange" class="range-input" min="0" max="200" step="5" value="100" />
-              </label>
-
-              <label class="slider-field" id="origAudioMixWrap">
-                <div class="slider-head">
-                  <span>Campur Suara Asli Video</span>
-                  <span class="tabular-nums" id="origMixVal">0% (Ganti Total)</span>
-                </div>
-                <input type="range" id="origMixRange" class="range-input" min="0" max="100" step="5" value="0" />
-              </label>
-            </div>
-
-            <div class="toggle-grid">
-              <label class="toggle-row">
-                <input type="checkbox" id="fadeInCheck" />
-                <span>Fade In</span>
-              </label>
-              <label class="toggle-row">
-                <input type="checkbox" id="fadeOutCheck" />
-                <span>Fade Out</span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 2: BINGKAI & TEKS -->
-        <div class="inspector-pane hidden" id="inspectorPaneFrame" role="tabpanel" aria-labelledby="tabFrameBtn">
-          <!-- Crop & Zoom Precision Section -->
-          <div class="inspector-section">
-            <div class="section-head">
-              <h2 class="micro-heading">Crop &amp; Zoom</h2>
-              <button type="button" class="text-action-btn" id="inspectorResetCropBtn" disabled>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                  <path d="M3 3v5h5" />
-                </svg>
-                <span>Reset Crop</span>
-              </button>
-            </div>
-
-            <div class="field-inline">
-              <span class="field-label">Mode Bingkai</span>
-              <div class="seg-group" id="fitModeGroup">
-                <button type="button" class="seg-btn is-active" data-fit="cover">Crop (Penuh)</button>
-                <button type="button" class="seg-btn" data-fit="contain">Fit (Utuh)</button>
+            <div class="control-row">
+              <span class="field-label" id="fpsLabel">Frame rate</span>
+              <div class="seg-group" id="fpsGroup" role="group" aria-labelledby="fpsLabel">
+                <button type="button" class="seg-btn" data-fps="10" aria-pressed="false">10 fps</button>
+                <button type="button" class="seg-btn" data-fps="12" aria-pressed="false">12 fps</button>
+                <button type="button" class="seg-btn is-active" data-fps="15" aria-pressed="true">15 fps</button>
+                <button type="button" class="seg-btn" data-fps="20" aria-pressed="false">20 fps</button>
               </div>
             </div>
+            <p class="field-hint">Lower frame rates make smaller files.</p>
 
-            <div class="field-inline hidden" id="bgModeRow">
-              <span class="field-label">Latar Belakang</span>
-              <div class="seg-group" id="bgModeGroup">
-                <button type="button" class="seg-btn is-active" data-bg="transparent">Transparan</button>
-                <button type="button" class="seg-btn" data-bg="black">Hitam</button>
-                <button type="button" class="seg-btn" data-bg="white">Putih</button>
-              </div>
-            </div>
-
-            <label class="slider-field">
-              <div class="slider-head">
-                <span>Zoom</span>
-                <span class="tabular-nums" id="inspectorZoomVal">1.00×</span>
-              </div>
-              <input type="range" id="inspectorZoomRange" class="range-input" min="1" max="3" step="0.05" value="1" disabled />
-            </label>
-
-            <div class="field-row cols-2" id="cropPosRow">
-              <label class="slider-field">
-                <div class="slider-head">
-                  <span>Pan Horizontal</span>
-                  <span class="tabular-nums" id="cropXVal">50%</span>
-                </div>
-                <input type="range" id="cropXRange" class="range-input" min="0" max="100" value="50" disabled />
-              </label>
-              <label class="slider-field">
-                <div class="slider-head">
-                  <span>Pan Vertikal</span>
-                  <span class="tabular-nums" id="cropYVal">50%</span>
-                </div>
-                <input type="range" id="cropYRange" class="range-input" min="0" max="100" value="50" disabled />
-              </label>
-            </div>
-
-            <p class="hint-line">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="5 9 2 12 5 15" />
-                <polyline points="9 5 12 2 15 5" />
-                <polyline points="15 19 12 22 9 19" />
-                <polyline points="19 9 22 12 19 15" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <line x1="12" y1="2" x2="12" y2="22" />
-              </svg>
-              <span>Seret video di kanvas untuk geser crop, scroll untuk zoom</span>
-            </p>
-          </div>
-
-          <!-- Caption Text Overlay Section -->
-          <div class="inspector-section">
-            <div class="section-head">
-              <h2 class="micro-heading">Teks Caption</h2>
-            </div>
-
-            <div class="field-row cols-2">
-              <label class="field">
-                <span>Teks Atas</span>
-                <input type="text" id="topTextInput" maxlength="60" placeholder="Contoh: KETIKA..." />
-              </label>
-              <label class="field">
-                <span>Teks Bawah</span>
-                <input type="text" id="bottomTextInput" maxlength="60" placeholder="Contoh: MANTAP!" />
-              </label>
-            </div>
-
-            <div class="text-style-row">
-              <div class="color-swatches" id="textColorGroup" aria-label="Warna teks">
-                <button type="button" class="swatch swatch-light is-active" data-color="#ffffff" style="--sw:#ffffff" aria-label="Putih"></button>
-                <button type="button" class="swatch" data-color="#facc15" style="--sw:#facc15" aria-label="Kuning"></button>
-                <button type="button" class="swatch" data-color="#16a34a" style="--sw:#16a34a" aria-label="Hijau"></button>
-                <button type="button" class="swatch" data-color="#fb7185" style="--sw:#fb7185" aria-label="Merah Muda"></button>
-                <button type="button" class="swatch" data-color="#38bdf8" style="--sw:#38bdf8" aria-label="Biru"></button>
-              </div>
-
-              <label class="slider-field compact-slider">
-                <div class="slider-head">
-                  <span>Ukuran</span>
-                  <span class="tabular-nums" id="fontSizeVal">42px</span>
-                </div>
-                <input type="range" id="fontSizeRange" class="range-input" min="24" max="64" value="42" />
-              </label>
-            </div>
-          </div>
-
-          <!-- WhatsApp Sticker Export Settings -->
-          <div class="inspector-section">
-            <div class="section-head">
-              <h2 class="micro-heading">Pengaturan Stiker WA</h2>
-            </div>
-
-            <div class="field-inline">
-              <span class="field-label">FPS Stiker</span>
-              <div class="seg-group" id="fpsGroup">
-                <button type="button" class="seg-btn" data-fps="10">10</button>
-                <button type="button" class="seg-btn" data-fps="12">12</button>
-                <button type="button" class="seg-btn is-active" data-fps="15">15</button>
-                <button type="button" class="seg-btn" data-fps="20">20</button>
-              </div>
-            </div>
-
-            <label class="toggle-row">
+            <label class="check-row">
               <input type="checkbox" id="autoLimitCheck" checked />
-              <span>Kompresi otomatis agar WebP ≤ 500 KB</span>
+              <span>Keep the sticker under 500 KB, WhatsApp's size limit</span>
             </label>
-
-            <div class="field-row cols-2">
-              <label class="field">
-                <span>Nama Pack</span>
-                <input type="text" id="packNameInput" value="WA Sticker Audio" maxlength="50" />
-              </label>
-              <label class="field">
-                <span>Pembuat (Author)</span>
-                <input type="text" id="packAuthorInput" value="Sticker Studio" maxlength="50" />
-              </label>
-            </div>
           </div>
-        </div>
+        </details>
+
+              <button type="button" id="renderBtn" class="btn btn-primary btn-lg btn-block" disabled>
+                <svg class="icon-ready" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12" />
+                  <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
+                  <path d="M5 20h14" />
+                </svg>
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="renderBtnLabel">Export sticker</span>
+              </button>
+              <p class="field-hint center" id="exportHint">Add a clip in step 1 to export.</p>
+              <button type="button" id="openLastResultBtn" class="btn btn-secondary btn-block hidden">Open last export</button>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
   </main>
 
-  <!-- EXPORT RESULT MODAL -->
-  <div class="modal-backdrop hidden" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
-    <div class="modal-dialog">
+  <!-- EXPORT DIALOG -->
+  <dialog class="modal" id="resultDialog" aria-labelledby="resultModalTitle">
+    <div class="modal-inner">
       <div class="modal-head">
-        <div class="result-head-left">
-          <h2 class="modal-title" id="resultModalTitle">Ekspor ke WhatsApp</h2>
+        <div class="modal-head-left">
+          <h2 class="modal-title" id="resultModalTitle">Your sticker is ready</h2>
           <span class="pill pill-ok tabular-nums" id="resultSizeBadge">0 KB</span>
         </div>
-        <button type="button" class="icon-btn" id="closeResultModalBtn" title="Tutup" aria-label="Tutup jendela hasil ekspor">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="icon-btn" id="closeResultModalBtn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
         </button>
       </div>
 
-      <!-- STEP 1: CHOOSE WHAT TO EXPORT + PREVIEW -->
+      <!-- Step: choose and send -->
       <div class="modal-body" id="waStepSelect">
-        <div class="result-tabs-row">
-          <div class="result-tabs" role="tablist" aria-label="Preview format hasil">
-            <button type="button" class="tab-pill is-active" data-result-tab="webp">Stiker .WebP</button>
-            <button type="button" class="tab-pill" data-result-tab="mp4">Video .MP4</button>
-            <button type="button" class="tab-pill" data-result-tab="audio" id="resultAudioTabBtn">VN .OGG</button>
-          </div>
+        <div class="result-tabs" role="tablist" aria-label="Preview">
+          <button type="button" class="tab-pill is-active" role="tab" aria-selected="true" data-result-tab="webp">Sticker</button>
+          <button type="button" class="tab-pill" role="tab" aria-selected="false" data-result-tab="mp4">Video</button>
+          <button type="button" class="tab-pill" role="tab" aria-selected="false" data-result-tab="audio" id="resultAudioTabBtn">Voice note</button>
         </div>
 
-        <div class="result-preview-box">
-          <div class="result-pane" id="resultPaneWebp">
+        <div class="result-preview">
+          <div class="result-pane" id="resultPaneWebp" role="tabpanel">
             <div class="webp-checker">
-              <img id="resultWebpImg" alt="Preview stiker WA animasi" />
+              <img id="resultWebpImg" alt="Animated sticker preview" />
             </div>
-            <div class="result-meta-row tabular-nums" id="resultWebpMeta">512×512 · 15 FPS</div>
+            <p class="result-meta tabular-nums" id="resultWebpMeta"></p>
           </div>
-
-          <div class="result-pane hidden" id="resultPaneMp4">
+          <div class="result-pane hidden" id="resultPaneMp4" role="tabpanel">
             <video id="resultMp4Video" controls loop playsinline></video>
           </div>
-
-          <div class="result-pane hidden" id="resultPaneAudio">
-            <div class="audio-result-wrap">
-              <audio id="resultOggAudio" controls></audio>
-              <span class="result-meta-row" id="resultAudioHint">Opus OGG 48 kHz siap kirim sebagai Voice Note WA</span>
-            </div>
+          <div class="result-pane hidden" id="resultPaneAudio" role="tabpanel">
+            <audio id="resultOggAudio" controls></audio>
+            <p class="result-meta">Opus audio, ready to send as a voice note</p>
           </div>
         </div>
 
-        <!-- Connected WA Session Pill (shown only when already linked) -->
+        <p class="note note-warn hidden" id="sizeWarning">WhatsApp may refuse stickers over 500 KB. Shorten the clip, or lower the frame rate under Sticker details, then export again.</p>
+
         <div class="wa-connected-bar hidden" id="waConnectedBar">
           <span class="wa-connected-info">
-            <span class="wa-dot"></span>
-            <span id="waConnectedLabel">Terhubung ke WhatsApp</span>
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="waConnectedLabel">WhatsApp linked</span>
           </span>
-          <button type="button" id="waLogoutBtn" class="wa-unlink-btn">Putuskan</button>
+          <button type="button" id="waLogoutBtn" class="text-btn">Unlink</button>
         </div>
 
-        <!-- Choose Export Items -->
-        <div class="wa-picker-section">
-          <span class="micro-heading">Pilih yang Ingin Dikirim ke WA</span>
-          <div class="wa-check-list">
-            <label class="wa-check-item" id="waOptStickerRow">
+        <fieldset class="send-fieldset">
+          <legend class="section-title">Send to WhatsApp</legend>
+          <div class="check-list">
+            <label class="check-item" id="waOptStickerRow">
               <input type="checkbox" id="waPickSticker" checked />
-              <div class="wa-check-text">
-                <span class="wa-check-title" id="waStickerOptTitle">Stiker WA Bersuara (Include Audio)</span>
-                <span class="wa-check-sub" id="waStickerOptSub">Stiker animasi + suara tertanam langsung (tap ikon speaker di WA)</span>
-              </div>
-              <small class="file-sz tabular-nums" id="waSzSticker"></small>
+              <span class="check-text">
+                <span class="check-title" id="waStickerOptTitle">Sticker with sound</span>
+                <span class="check-sub" id="waStickerOptSub">Plays its sound when tapped in WhatsApp</span>
+              </span>
+              <span class="file-size tabular-nums" id="waSzSticker"></span>
             </label>
-
-            <label class="wa-check-item" id="waOptVnRow">
+            <label class="check-item" id="waOptVnRow">
               <input type="checkbox" id="waPickVn" />
-              <div class="wa-check-text">
-                <span class="wa-check-title">Voice Note Terpisah (PTT)</span>
-                <span class="wa-check-sub">Opsional: kirim audio terpisah sebagai pesan suara</span>
-              </div>
-              <small class="file-sz tabular-nums" id="waSzVn"></small>
+              <span class="check-text">
+                <span class="check-title">Voice note</span>
+                <span class="check-sub">The audio on its own, as a voice message</span>
+              </span>
+              <span class="file-size tabular-nums" id="waSzVn"></span>
             </label>
-
-            <label class="wa-check-item" id="waOptVideoRow">
+            <label class="check-item" id="waOptVideoRow">
               <input type="checkbox" id="waPickVideo" />
-              <div class="wa-check-text">
-                <span class="wa-check-title">Video Kotak Bersuara (.MP4)</span>
-                <span class="wa-check-sub">Video 512×512 langsung dengan audio</span>
-              </div>
-              <small class="file-sz tabular-nums" id="waSzVideo"></small>
+              <span class="check-text">
+                <span class="check-title">Square video</span>
+                <span class="check-sub">512 × 512 video with sound</span>
+              </span>
+              <span class="file-size tabular-nums" id="waSzVideo"></span>
             </label>
           </div>
-        </div>
+        </fieldset>
 
-        <!-- Target Chat -->
-        <div class="wa-target-section">
-          <div class="field-inline">
-            <span class="field-label">Tujuan Chat</span>
-            <div class="seg-group seg-compact" id="waTargetGroup">
-              <button type="button" class="seg-btn is-active" data-wa-target="self">Chat Saya</button>
-              <button type="button" class="seg-btn" data-wa-target="other">Nomor Lain</button>
+        <div class="send-target">
+          <div class="control-row">
+            <span class="field-label" id="waTargetLabel">Send to</span>
+            <div class="seg-group" id="waTargetGroup" role="group" aria-labelledby="waTargetLabel">
+              <button type="button" class="seg-btn is-active" data-wa-target="self" aria-pressed="true">My own chat</button>
+              <button type="button" class="seg-btn" data-wa-target="other" aria-pressed="false">Another number</button>
             </div>
           </div>
-          <div class="hidden" id="waPhoneWrap">
-            <input type="tel" id="waTargetPhoneInput" class="wa-phone-input" placeholder="Contoh: 081234567890 atau 6281234567890" autocomplete="off" />
+          <div class="field hidden" id="waPhoneWrap">
+            <label class="field-label" for="waTargetPhoneInput">Phone number</label>
+            <input type="tel" id="waTargetPhoneInput" class="text-input" inputmode="tel" placeholder="0812 3456 7890" autocomplete="off" aria-describedby="waPhoneHint waPhoneError" />
+            <p class="field-hint" id="waPhoneHint">Numbers that start with 0 use Indonesia's +62 code.</p>
+            <p class="field-error hidden" id="waPhoneError"></p>
           </div>
         </div>
 
-        <button type="button" id="waSendBtn" class="btn btn-primary btn-block">
-          <svg class="icon-ready" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" id="waSendBtn" class="btn btn-primary btn-lg btn-block">
+          <svg class="icon-ready" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="22" y1="2" x2="11" y2="13" />
             <polygon points="22 2 15 22 11 13 2 9 22 2" />
           </svg>
           <span class="spinner" aria-hidden="true"></span>
-          <span id="waSendBtnLabel">Kirim ke WhatsApp</span>
+          <span id="waSendBtnLabel">Send to WhatsApp</span>
         </button>
+        <p class="field-hint center hidden" id="waPickHint">Choose at least one item to send.</p>
 
-        <!-- Secondary Local Downloads (Progressive Disclosure) -->
-        <details class="local-dl-details">
-          <summary class="local-dl-summary">
-            <span>Atau unduh file lokal (.WebP, .OGG, .MP3, .MP4, .ZIP)</span>
-            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </summary>
-          <div class="local-dl-body">
+        <details class="inline-details downloads">
+          <summary>Download the files instead</summary>
+          <div class="inline-details-body">
             <div class="download-list">
               <a id="dlWebp" class="dl-row" download>
-                <span class="dl-row-main">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="3" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <path d="m21 15-5-5L5 21" />
-                  </svg>
-                  <span>Stiker WA (.WebP)</span>
-                </span>
-                <span class="dl-row-meta">
-                  <small class="file-sz tabular-nums" id="szWebp"></small>
-                  <svg class="dl-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3v12" />
-                    <path d="m7 10 5 5 5-5" />
-                    <path d="M5 21h14" />
-                  </svg>
-                </span>
+                <span>Sticker <span class="ext">.webp</span></span>
+                <span class="file-size tabular-nums" id="szWebp"></span>
               </a>
-
               <a id="dlOgg" class="dl-row" download>
-                <span class="dl-row-main">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                    <line x1="12" y1="19" x2="12" y2="22" />
-                  </svg>
-                  <span>Voice Note WA (.OGG)</span>
-                </span>
-                <span class="dl-row-meta">
-                  <small class="file-sz tabular-nums" id="szOgg"></small>
-                  <svg class="dl-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3v12" />
-                    <path d="m7 10 5 5 5-5" />
-                    <path d="M5 21h14" />
-                  </svg>
-                </span>
+                <span>Voice note <span class="ext">.ogg</span></span>
+                <span class="file-size tabular-nums" id="szOgg"></span>
               </a>
-
               <a id="dlMp3" class="dl-row" download>
-                <span class="dl-row-main">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 18V5l12-2v13" />
-                    <circle cx="6" cy="18" r="3" />
-                    <circle cx="18" cy="16" r="3" />
-                  </svg>
-                  <span>Audio (.MP3)</span>
-                </span>
-                <span class="dl-row-meta">
-                  <small class="file-sz tabular-nums" id="szMp3"></small>
-                  <svg class="dl-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3v12" />
-                    <path d="m7 10 5 5 5-5" />
-                    <path d="M5 21h14" />
-                  </svg>
-                </span>
+                <span>Audio <span class="ext">.mp3</span></span>
+                <span class="file-size tabular-nums" id="szMp3"></span>
               </a>
-
               <a id="dlMp4" class="dl-row" download>
-                <span class="dl-row-main">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <polygon points="10 9 15 12 10 15 10 9" />
-                  </svg>
-                  <span>Video Bersuara (.MP4)</span>
-                </span>
-                <span class="dl-row-meta">
-                  <small class="file-sz tabular-nums" id="szMp4"></small>
-                  <svg class="dl-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3v12" />
-                    <path d="m7 10 5 5 5-5" />
-                    <path d="M5 21h14" />
-                  </svg>
-                </span>
+                <span>Square video <span class="ext">.mp4</span></span>
+                <span class="file-size tabular-nums" id="szMp4"></span>
               </a>
             </div>
-
             <a id="dlZip" class="btn btn-secondary btn-block" download>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span>Unduh Semua (.ZIP)</span>
-              <small class="file-sz tabular-nums" id="szZip"></small>
+              <span>Download all as .zip</span>
+              <span class="file-size tabular-nums" id="szZip"></span>
             </a>
           </div>
         </details>
       </div>
 
-      <!-- STEP 2: QR CODE SCAN (SHOWN ONLY AFTER USER CHOOSES ITEMS) -->
+      <!-- Step: link WhatsApp by QR -->
       <div class="modal-body hidden" id="waStepQr">
-        <div class="wa-qr-summary">
-          <span class="pill pill-ok" id="waQueuedPill">Siap kirim: Stiker WA</span>
-        </div>
+        <p class="qr-lede" id="waQueuedText">Scan the code to link WhatsApp. Your sticker sends as soon as it links.</p>
 
-        <div class="wa-qr-box">
-          <div class="wa-qr-loading" id="waQrLoading">
-            <span class="spinner is-visible"></span>
-            <span id="waQrStatusText">Menyiapkan kode QR WhatsApp...</span>
+        <div class="qr-box">
+          <div class="qr-loading" id="waQrLoading" role="status">
+            <span class="spinner spinner-dark is-visible" aria-hidden="true"></span>
+            <span id="waQrStatusText">Getting a QR code…</span>
           </div>
-          <img id="waQrImg" class="wa-qr-img hidden" alt="Kode QR WhatsApp Linked Device" />
+          <img id="waQrImg" class="qr-img hidden" alt="QR code for linking WhatsApp" />
         </div>
 
-        <ol class="wa-qr-steps">
-          <li>Buka <strong>WhatsApp</strong> di HP Anda</li>
-          <li>Masuk ke <strong>Perangkat Tertaut</strong> lalu pilih <strong>Tautkan Perangkat</strong></li>
-          <li>Scan QR di atas — pilihan Anda otomatis terkirim begitu terhubung</li>
+        <ol class="qr-steps">
+          <li>Open WhatsApp on your phone.</li>
+          <li>Go to <strong>Linked devices</strong> and tap <strong>Link a device</strong>.</li>
+          <li>Point your phone at this code.</li>
         </ol>
 
-        <div class="wa-error-box hidden" id="waQrError"></div>
+        <p class="note note-error hidden" id="waQrError" role="alert"></p>
 
-        <button type="button" id="waBackToSelectBtn" class="btn btn-secondary btn-block">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          <span>Kembali &amp; Ubah Pilihan</span>
-        </button>
+        <button type="button" id="waBackToSelectBtn" class="btn btn-secondary btn-block">Change what to send</button>
       </div>
 
-      <!-- STEP 3: SENT CONFIRMATION -->
+      <!-- Step: sent -->
       <div class="modal-body hidden" id="waStepSent">
-        <div class="wa-sent-state">
-          <span class="wa-sent-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="sent-state">
+          <span class="sent-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
           </span>
-          <h3 class="wa-sent-title">Terkirim ke WhatsApp</h3>
-          <p class="wa-sent-desc" id="waSentSummary">Stiker WA Bersuara berhasil dikirim ke Chat Anda Sendiri.</p>
-          <p class="wa-usage-hint">Buka chat WhatsApp Anda, ketuk <strong>ikon speaker</strong> pada stiker untuk memutar suaranya, lalu pilih <strong>Tambahkan ke Favorit</strong>.</p>
+          <h3 class="sent-title">Sent to WhatsApp</h3>
+          <p class="sent-desc" id="waSentSummary"></p>
+          <p class="sent-hint">In WhatsApp, tap the speaker icon on the sticker to hear it. Long-press it and choose <strong>Add to Favorites</strong> to keep it.</p>
         </div>
-
-        <div class="wa-sent-actions">
-          <button type="button" id="waSendAgainBtn" class="btn btn-secondary">Kirim Lagi / Unduh</button>
-          <button type="button" id="waDoneBtn" class="btn btn-primary">Selesai</button>
+        <div class="sent-actions">
+          <button type="button" id="waSendAgainBtn" class="btn btn-secondary">Send or download more</button>
+          <button type="button" id="waDoneBtn" class="btn btn-primary">Done</button>
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <!-- START OVER CONFIRMATION -->
+  <dialog class="modal modal-sm" id="confirmResetDialog" aria-labelledby="confirmResetTitle">
+    <form method="dialog" class="modal-inner">
+      <div class="modal-body">
+        <h2 class="modal-title" id="confirmResetTitle">Start over?</h2>
+        <p class="confirm-text">This removes the clip, the audio and all your edits. Sticker details stay as they are.</p>
+        <div class="confirm-actions">
+          <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Keep editing</button>
+          <button type="submit" value="confirm" class="btn btn-danger">Start over</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast hidden" id="toast" popover="manual" role="status" aria-live="polite"></div>
 
   <script type="module" src="/app.js"></script>
 </body>

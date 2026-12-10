@@ -78,7 +78,7 @@ async function readJsonBody(req, limitBytes = 2 * 1024 * 1024) {
   for await (const chunk of req) {
     total += chunk.length;
     if (total > limitBytes) {
-      throw new Error('Request payload terlalu besar.');
+      throw new Error('Request is too large.');
     }
     chunks.push(chunk);
   }
@@ -153,7 +153,7 @@ async function handleUpload(req, res, urlObj) {
         if (bytesWritten > MAX_UPLOAD_BYTES) {
           req.destroy();
           ws.destroy();
-          reject(new Error('Ukuran file melebihi batas maksimal 250 MB.'));
+          reject(new Error('This file is over the 250 MB limit. Choose a shorter or smaller file.'));
         }
       });
       req.on('error', reject);
@@ -163,12 +163,12 @@ async function handleUpload(req, res, urlObj) {
     });
 
     if (bytesWritten === 0) {
-      throw new Error('File kosong tidak dapat diproses.');
+      throw new Error('This file is empty. Choose another file.');
     }
 
     const meta = await inspectAndPrepareMedia(savedPath, kind, uploadDir);
     if (kind === 'video' && !meta.hasVideo) {
-      throw new Error('File tidak memiliki stream video/animasi yang valid.');
+      throw new Error('This file has no video or animation. Choose an MP4, MOV, WebM, GIF or WebP file.');
     }
 
     const record = {
@@ -196,7 +196,7 @@ async function handleUpload(req, res, urlObj) {
     });
   } catch (err) {
     await fsp.rm(uploadDir, { recursive: true, force: true }).catch(() => {});
-    sendJson(res, 400, { error: err.message || 'Gagal memproses file upload.' });
+    sendJson(res, 400, { error: err.message || 'Couldn\'t read this file. Try another one.' });
   }
 }
 
@@ -216,7 +216,7 @@ async function handleImportUrl(req, res) {
     const meta = await inspectAndPrepareMedia(dl.filePath, kind, uploadDir);
 
     if (kind === 'video' && !meta.hasVideo) {
-      throw new Error('Link tersebut tidak menghasilkan stream video yang valid.');
+      throw new Error('This link has no video in it. Check that the post contains a video, not only photos or text.');
     }
 
     const record = {
@@ -251,7 +251,7 @@ async function handleImportUrl(req, res) {
     if (uploadDir) {
       await fsp.rm(uploadDir, { recursive: true, force: true }).catch(() => {});
     }
-    sendJson(res, 400, { error: err.message || 'Gagal mengambil media dari link.' });
+    sendJson(res, 400, { error: err.message || 'Couldn\'t import from this link.', code: err.code || null });
   }
 }
 
@@ -260,7 +260,7 @@ async function handleWaSend(req, res) {
     const body = await readJsonBody(req);
     const job = jobStore.get(body.jobId);
     if (!job) {
-      sendJson(res, 404, { error: 'Hasil ekspor tidak ditemukan. Silakan render ulang terlebih dahulu.' });
+      sendJson(res, 404, { error: 'This export has expired. Export the sticker again.' });
       return;
     }
 
@@ -288,7 +288,7 @@ async function handleWaSend(req, res) {
 
     sendJson(res, 200, status);
   } catch (err) {
-    sendJson(res, 400, { error: err.message || 'Gagal memproses pengiriman ke WhatsApp.' });
+    sendJson(res, 400, { error: err.message || 'Couldn\'t start sending to WhatsApp.' });
   }
 }
 
@@ -297,7 +297,7 @@ async function handleRender(req, res) {
     const body = await readJsonBody(req);
     const videoMeta = mediaStore.get(body.videoId);
     if (!videoMeta) {
-      sendJson(res, 400, { error: 'File video/stiker tidak ditemukan. Silakan unggah ulang.' });
+      sendJson(res, 400, { error: 'The clip has expired. Add it again.' });
       return;
     }
 
@@ -305,7 +305,7 @@ async function handleRender(req, res) {
     if (body.mode === 'separate' && body.audioId) {
       audioMeta = mediaStore.get(body.audioId);
       if (!audioMeta) {
-        sendJson(res, 400, { error: 'File audio terpisah tidak ditemukan. Silakan unggah ulang.' });
+        sendJson(res, 400, { error: 'The audio has expired. Add it again.' });
         return;
       }
     }
@@ -352,7 +352,7 @@ async function handleRender(req, res) {
       }
     });
   } catch (err) {
-    sendJson(res, 500, { error: err.message || 'Gagal merender stiker dan audio.' });
+    sendJson(res, 500, { error: err.message || 'Export failed. Try again.' });
   }
 }
 
@@ -429,7 +429,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && mediaPreviewMatch) {
       const rec = mediaStore.get(mediaPreviewMatch[1]);
       if (!rec) {
-        sendJson(res, 404, { error: 'Media tidak ditemukan.' });
+        sendJson(res, 404, { error: 'Media not found.' });
         return;
       }
       await streamFileWithRange(req, res, rec.previewPath);
@@ -440,7 +440,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && jobFileMatch) {
       const job = jobStore.get(jobFileMatch[1]);
       if (!job) {
-        sendJson(res, 404, { error: 'Hasil render tidak ditemukan.' });
+        sendJson(res, 404, { error: 'Export not found.' });
         return;
       }
       const safeFile = path.basename(decodeURIComponent(jobFileMatch[2]));
@@ -477,6 +477,6 @@ const server = http.createServer(async (req, res) => {
 initWorkspace().then(() => {
   setInterval(cleanupOldTempFiles, 15 * 60 * 1000).unref();
   server.listen(PORT, HOST, () => {
-    console.log(`WA Sticker Audio Studio aktif di http://localhost:${PORT}`);
+    console.log(`Sound Sticker Studio is running at http://localhost:${PORT}`);
   });
 });
