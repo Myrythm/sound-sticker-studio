@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +49,100 @@ const MIME_TYPES = {
 
 function getMime(filePath) {
   return MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+}
+
+/* ---------- Request safety ----------
+ * The studio has no login, so it must only answer the page it serves itself.
+ * - Host allowlist: stops DNS rebinding (another site's name pointed at 127.0.0.1).
+ * - Same-origin check on POST: stops other sites from driving the API through the browser.
+ * - JSON content type on POST: forces a CORS preflight, which this server never approves.
+ */
+
+function buildAllowedHostnames() {
+  const names = new Set(['localhost', '127.0.0.1', '[::1]']);
+  const bind = HOST.toLowerCase();
+  if (bind === '0.0.0.0' || bind === '::' || bind === '[::]') {
+    // Listening on every interface: accept this machine's own addresses.
+    for (const list of Object.values(os.networkInterfaces())) {
+      for (const addr of list || []) {
+        names.add(addr.family === 'IPv6' ? `[${addr.address.toLowerCase()}]` : addr.address);
+      }
+    }
+  } else {
+    names.add(bind.includes(':') && !bind.startsWith('[') ? `[${bind}]` : bind);
+  }
+  // Extra names, e.g. ALLOWED_HOSTS=my-pc.local
+  for (const extra of String(process.env.ALLOWED_HOSTS || '').split(',')) {
+    const name = extra.trim().toLowerCase();
+    if (name) names.add(name);
+  }
+  return names;
+}
+
+const ALLOWED_HOSTNAMES = buildAllowedHostnames();
+
+function hostnameOf(hostHeader) {
+  const value = String(hostHeader || '').trim().toLowerCase();
+  if (value.startsWith('[')) {
+    const end = value.indexOf(']');
+    return end === -1 ? '' : value.slice(0, end + 1);
+  }
+  return value.split(':')[0];
+}
+
+function isAllowedHost(req) {
+  return ALLOWED_HOSTNAMES.has(hostnameOf(req.headers.host));
+}
+
+function isSameOrigin(req) {
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') return false;
+  const origin = req.headers.origin;
+  // Browsers always send Origin on POST. No Origin means a local tool such as curl.
+  if (origin === undefined) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'http:' && parsed.host === String(req.headers.host).toLowerCase();
+  } catch {
+    return false; // includes "null" from sandboxed frames and file:// pages
+  }
+}
+
+function hasJsonContentType(req) {
+  const type = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  return type === 'application/json';
+}
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "media-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'"
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin'
+};
+
+function setSecurityHeaders(res) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    res.setHeader(name, value);
+  }
+}
+
+function rejectRequest(res, status, message) {
+  res.setHeader('Connection', 'close');
+  sendJson(res, status, { error: message });
 }
 
 function sendJson(res, status, payload) {
@@ -380,8 +475,32 @@ async function initWorkspace() {
 
 const server = http.createServer(async (req, res) => {
   try {
-    const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    setSecurityHeaders(res);
+
+    if (!isAllowedHost(req)) {
+      rejectRequest(res, 403, `Open the studio at http://localhost:${PORT} instead.`);
+      return;
+    }
+
+    const urlObj = new URL(req.url || '/', 'http://localhost');
     const pathname = urlObj.pathname;
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      if (!isSameOrigin(req)) {
+        rejectRequest(res, 403, 'Blocked a request that came from another website.');
+        return;
+      }
+      if (pathname === '/api/upload') {
+        // A custom header also forces a preflight for cross-site uploads.
+        if (!req.headers['x-filename']) {
+          rejectRequest(res, 400, 'Missing the file name header.');
+          return;
+        }
+      } else if (!hasJsonContentType(req)) {
+        rejectRequest(res, 415, 'Send this request as JSON.');
+        return;
+      }
+    }
 
     if (req.method === 'GET' && pathname === '/api/health') {
       sendJson(res, 200, { ok: true, name: 'wa-sticker-audio-studio' });

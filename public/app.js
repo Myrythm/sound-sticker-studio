@@ -1200,6 +1200,11 @@ function applyWaStatus(status) {
   }
 }
 
+// The server only accepts JSON POSTs (it blocks requests sent from other sites).
+function postAction(url) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+}
+
 async function refreshWaStatus() {
   try {
     const resp = await fetch('/api/wa/status');
@@ -1316,7 +1321,7 @@ function closeResultModal() {
 function onResultDialogClosed() {
   stopWaPolling();
   if (!els.waStepQr.classList.contains('hidden')) {
-    fetch('/api/wa/cancel', { method: 'POST' }).catch(() => {});
+    postAction('/api/wa/cancel').catch(() => {});
   }
   els.resultMp4Video.pause();
   els.resultOggAudio.pause();
@@ -1550,14 +1555,14 @@ els.waSendBtn.addEventListener('click', handleWaSend);
 [els.waPickSticker, els.waPickVn, els.waPickVideo].forEach((el) => el.addEventListener('change', updateSendAvailability));
 els.waBackToSelectBtn.addEventListener('click', async () => {
   stopWaPolling();
-  await fetch('/api/wa/cancel', { method: 'POST' }).catch(() => {});
+  await postAction('/api/wa/cancel').catch(() => {});
   setWaModalStep('select');
   await refreshWaStatus();
 });
 els.waLogoutBtn.addEventListener('click', async () => {
   stopWaPolling();
   try {
-    const resp = await fetch('/api/wa/logout', { method: 'POST' });
+    const resp = await postAction('/api/wa/logout');
     if (resp.ok) {
       applyWaStatus(await resp.json());
       showToast('WhatsApp unlinked.');
