@@ -99,48 +99,29 @@ flowchart LR
 
 ## Security
 
-The studio has no login. Instead, it only answers the page it serves itself, on your own computer. Every request goes through the same checks before it reaches an API route:
-
-```mermaid
-flowchart TD
-    R["Incoming request"] --> H{"Host header is this<br/>machine or ALLOWED_HOSTS?"}
-    H -- no --> X1["403: stops DNS rebinding"]
-    H -- yes --> N{"Studio open to the network<br/>and the request is from<br/>another device?"}
-    N -- yes --> K{"Has the secret key<br/>from the startup link?"}
-    K -- no --> X2["401"]
-    K -- yes --> M
-    N -- no --> M{"Changes something?<br/>(POST)"}
-    M -- no --> OK["Handled"]
-    M -- yes --> O{"Same-origin request?"}
-    O -- no --> X3["403: another website<br/>tried to use the API"]
-    O -- yes --> J{"JSON body, or the<br/>file-name header on uploads?"}
-    J -- no --> X4["415 / 400: forces a CORS<br/>preflight that is never allowed"]
-    J -- yes --> OK
-```
-
-What else protects you:
+The studio has no login. Instead, it only answers the page it serves itself. Every request passes these checks before it reaches an API route:
 
 ```mermaid
 flowchart LR
-    subgraph Page["In the browser"]
-        P1["Strict Content Security Policy<br/>no inline scripts"]
-        P2["No framing, no referrer,<br/>same-origin isolation"]
-    end
-    subgraph Files["Files you add"]
-        F1["FFmpeg only opens real media formats,<br/>never playlists or scripts"]
-        F2["Unsafe file names refused"]
-        F3["Uploads up to 250 MB,<br/>downloads up to 200 MB"]
-        F4["Temporary files deleted after 2 hours"]
-    end
-    subgraph Links["Link import"]
-        L1["Only the five supported sites,<br/>plus the FxTwitter API for X"]
-        L2["Every redirect checked<br/>against the same list"]
-        L3["Timeouts on every download"]
-    end
-    subgraph Account["WhatsApp"]
-        A1["Login stored outside the project folder,<br/>so sharing the code can't leak it"]
-        A2["Network access needs a new<br/>secret link on every start"]
-    end
+    R["Request"] --> H{"Known<br/>host?"}
+    H -- yes --> K{"Network key?<br/>(other devices)"}
+    K -- yes --> O{"Same origin?<br/>(POST)"}
+    O -- yes --> J{"JSON or<br/>file header?"}
+    J -- yes --> OK["API route"]
+    H -- no --> X1["403"]
+    K -- no --> X2["401"]
+    O -- no --> X3["403"]
+    J -- no --> X4["415 / 400"]
+```
+
+The host check stops DNS rebinding, the key keeps other devices out unless you open the secret startup link, and the last two stop other websites from using the API through your browser.
+
+```mermaid
+flowchart LR
+    S(["Other<br/>protections"]) --> B["Browser<br/>strict CSP, no framing"]
+    S --> F["Files<br/>real media formats only<br/>size limits, 2 h cleanup"]
+    S --> L["Links<br/>five sites + FxTwitter<br/>every redirect checked"]
+    S --> W["WhatsApp login<br/>kept outside the project"]
 ```
 
 Good to know:
