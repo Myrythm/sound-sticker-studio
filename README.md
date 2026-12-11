@@ -1,37 +1,150 @@
-# StikerWA Audio Studio
+# Sound Sticker Studio
 
-Aplikasi lokal berbasis web (Node.js + FFmpeg + yt-dlp) untuk membuat dan mengubah **Stiker WA Video beserta Audio** dari file lokal maupun link **YouTube, TikTok, Instagram, Threads, dan X (Twitter)** dalam dua mode:
+A small web app that runs on your own computer and turns a video clip (or a TikTok, YouTube, Instagram, Threads or X link) into an animated WhatsApp sticker **with sound**. You trim the clip, frame it, add a caption, pick or mix the audio, and send the result straight to a WhatsApp chat.
 
-1. **Mode Langsung (Video & Audio Sama)** — Unggah satu video (`.mp4`, `.mov`, `.webm`, `.mkv`) atau tempel link YouTube/TikTok/IG/Threads/X, potong klip dengan cepat, tambahkan teks opsional, lalu langsung ekspor.
-2. **Mode Terpisah & Edit (Video + Audio Terpisah)** — Unggah atau ambil dari link untuk **Video / Stiker WA animasi** (`.mp4`, `.webp`, `.gif`, link sosmed) dan **Audio terpisah** (`.mp3`, `.ogg`, `.wav`, `.m4a`, atau ekstrak audio langsung dari link YouTube/TikTok/IG/Threads/X). Edit terlebih dahulu dengan preview tersinkronisasi:
-   - Potong durasi video & atur kecepatan (`0.5×` – `2×`) + opsi loop otomatis sesuai panjang audio
-   - Gelombang suara (*waveform*) interaktif untuk memotong audio, geser sinkronisasi (*offset*), volume, campur suara asli video, dan *fade in / fade out*
-   - Rasio bingkai 1:1, 4:3, 3:4, 16:9, 9:16 atau custom (W:H, antara 1:4 dan 4:1), dengan *Crop Penuh* (titik fokus X/Y) atau *Fit Utuh* (latar transparan/hitam/putih), plus teks atas/bawah yang otomatis mengecil bila tidak muat
+> **Expiry date:** this app is valid until WhatsApp ships sound stickers to everyone. Right now they're still in beta, so for the moment we're living in the future. Once the feature reaches your grandma's phone, this repo becomes a museum piece. 🔊🦖
 
-## Format Output
-Karena spesifikasi stiker animasi WhatsApp (`.webp`) tidak mendukung track audio tertanam secara native, setiap render menghasilkan paket lengkap yang siap pakai:
-- `stiker_wa.webp`: stiker animasi WA `512×512` (rasio selain 1:1 diletakkan di tengah dengan sisa area transparan), kompresi otomatis `≤ 500 KB`, lengkap dengan metadata EXIF Pack WhatsApp
-- `audio_vn_wa.ogg` — Audio format Opus 48 kHz siap kirim sebagai Voice Note / Audio WA pendamping stiker
-- `audio_stiker.mp3` — Audio universal MP3
-- `stiker_video_audio.mp4`: video bersuara (H.264 + AAC) sesuai rasio pilihan, sisi terpanjang 512 px (misalnya 16:9 jadi `512×288`), langsung bisa diputar di chat/Status WA
-- `stiker_wa_paket.zip` — Seluruh file di atas dalam satu arsip ZIP
+## What it makes
 
-## Menjalankan Aplikasi
+| File | What it is |
+| --- | --- |
+| `stiker_wa.webp` | Animated sticker, 512×512, kept under 500 KB, with WhatsApp pack metadata and a sound tag |
+| `audio_vn_wa.ogg` | The sound as an Opus voice note |
+| `audio_stiker.mp3` | The same sound as MP3 |
+| `stiker_video_audio.mp4` | The clip as a video with sound, in the aspect ratio you chose (long side 512 px) |
+| `stiker_wa_paket.zip` | Everything above in one file |
 
-Pastikan **Node.js ≥ 20** dan **FFmpeg** tersedia di `PATH`, lalu jalankan:
+The framing supports 1:1, 4:3, 3:4, 16:9, 9:16 or a custom ratio. The sticker always stays 512×512 because WhatsApp requires it: a picture that isn't square sits in the middle with clear space around it.
 
-```powershell
+## How to run
+
+**You need**
+
+- [Node.js](https://nodejs.org) 20 or newer
+- [FFmpeg](https://ffmpeg.org) (`ffmpeg` and `ffprobe` on your `PATH`)
+- Optional: [yt-dlp](https://github.com/yt-dlp/yt-dlp) to import from links, plus [Deno](https://deno.com) for YouTube links
+- Optional: Python with [Pillow](https://pypi.org/project/pillow/) to use animated WebP stickers as input
+
+**Start it**
+
+```bash
+git clone https://github.com/Myrythm/sound-sticker-studio.git
+cd sound-sticker-studio
 npm ci
 npm start
 ```
 
-Buka di browser: `http://localhost:3456`
+Then open <http://localhost:3456>.
 
-## Keamanan
+**Settings** (environment variables, all optional)
 
-- Studio hanya bisa dibuka dari komputer ini (`127.0.0.1`). Kalau `HOST` diubah (misalnya `HOST=0.0.0.0`) supaya bisa dibuka dari HP, perangkat lain harus membuka link rahasia yang dicetak di terminal saat studio dijalankan. Link itu berganti setiap kali studio dijalankan ulang.
-- Nama host tambahan bisa diizinkan lewat `ALLOWED_HOSTS`, contoh: `ALLOWED_HOSTS=pc-saya.local`.
-- Login WhatsApp disimpan di luar folder proyek: `%LOCALAPPDATA%\SoundStickerStudio\wa_auth` (Windows), `~/Library/Application Support/SoundStickerStudio/wa_auth` (macOS), atau `~/.local/share/sound-sticker-studio/wa_auth` (Linux). Lokasinya bisa diganti dengan `WA_AUTH_DIR`. Siapa pun yang punya salinan folder ini bisa memakai akun WhatsApp Anda, jadi jangan dibagikan.
-- Pengiriman ke WhatsApp memakai koneksi WhatsApp Web tidak resmi (Baileys). WhatsApp bisa membatasi akun yang memakainya, jadi lebih aman memakai nomor cadangan.
-- Untuk impor link YouTube, pasang [Deno](https://deno.com) (`winget install DenoLand.Deno`). yt-dlp otomatis memakainya karena lebih terisolasi daripada Node.
-- Pakai `npm ci` (bukan `npm install`) supaya versi paket sama persis dengan `package-lock.json`.
+| Variable | Default | Use |
+| --- | --- | --- |
+| `PORT` | `3456` | Port to listen on |
+| `HOST` | `127.0.0.1` | Set to `0.0.0.0` to open the studio from your phone on the same network |
+| `ALLOWED_HOSTS` | | Extra host names to accept, for example `my-pc.local` |
+| `WA_AUTH_DIR` | your app-data folder | Where the WhatsApp login is kept |
+
+## Architecture
+
+Everything runs on your machine. The browser only talks to the local server, and the server calls the command-line tools and WhatsApp.
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI["Studio page<br/>public/index.html + app.js"]
+    end
+
+    subgraph Server["Local Node server (server.js)"]
+        Gate["Request gate"]
+        API["API routes<br/>upload, import, render, send"]
+        Media["lib/media.js<br/>probe and render"]
+        DL["lib/url-downloader.js<br/>link import"]
+        WA["lib/whatsapp.js<br/>Baileys + wa-sound-sticker"]
+    end
+
+    subgraph Tools["Tools on this machine"]
+        FF["FFmpeg / ffprobe"]
+        YT["yt-dlp (+ Deno)"]
+        PY["Python + Pillow"]
+    end
+
+    Temp[(".tmp_studio<br/>uploads and exports<br/>deleted after 2 h")]
+    Auth[("WhatsApp login<br/>app-data folder")]
+    Sites["TikTok, YouTube,<br/>Instagram, Threads, X"]
+    WhatsApp["WhatsApp"]
+
+    UI <-->|HTTP on localhost| Gate --> API
+    API --> Media & DL & WA
+    Media --> FF & PY
+    DL --> YT --> Sites
+    Media & DL --> Temp
+    WA --> Auth
+    WA -->|"WhatsApp Web protocol"| WhatsApp
+```
+
+**How one export is built**
+
+```mermaid
+flowchart LR
+    Clip["Clip"] --> Frame["Trim, speed,<br/>frame and caption"] --> Master["Master video"]
+    Audio["Clip sound or<br/>separate audio"] --> Mix["Trim, offset,<br/>volume and fades"] --> Sound["Master audio"]
+    Sound --> OGG["Voice note .ogg"] & MP3[".mp3"]
+    Master & Sound --> MP4[".mp4"]
+    Master --> WebP["WebP sticker<br/>quality steps down<br/>until it fits 500 KB"]
+    OGG -->|"sound hash"| WebP
+    WebP --> Exif["Add WhatsApp<br/>sticker metadata"]
+    Exif & OGG & MP3 & MP4 --> Zip[".zip"]
+```
+
+## Security
+
+The studio has no login. Instead, it only answers the page it serves itself, on your own computer. Every request goes through the same checks before it reaches an API route:
+
+```mermaid
+flowchart TD
+    R["Incoming request"] --> H{"Host header is this<br/>machine or ALLOWED_HOSTS?"}
+    H -- no --> X1["403: stops DNS rebinding"]
+    H -- yes --> N{"Studio open to the network<br/>and the request is from<br/>another device?"}
+    N -- yes --> K{"Has the secret key<br/>from the startup link?"}
+    K -- no --> X2["401"]
+    K -- yes --> M
+    N -- no --> M{"Changes something?<br/>(POST)"}
+    M -- no --> OK["Handled"]
+    M -- yes --> O{"Same-origin request?"}
+    O -- no --> X3["403: another website<br/>tried to use the API"]
+    O -- yes --> J{"JSON body, or the<br/>file-name header on uploads?"}
+    J -- no --> X4["415 / 400: forces a CORS<br/>preflight that is never allowed"]
+    J -- yes --> OK
+```
+
+What else protects you:
+
+```mermaid
+flowchart LR
+    subgraph Page["In the browser"]
+        P1["Strict Content Security Policy<br/>no inline scripts"]
+        P2["No framing, no referrer,<br/>same-origin isolation"]
+    end
+    subgraph Files["Files you add"]
+        F1["FFmpeg only opens real media formats,<br/>never playlists or scripts"]
+        F2["Unsafe file names refused"]
+        F3["Uploads up to 250 MB,<br/>downloads up to 200 MB"]
+        F4["Temporary files deleted after 2 hours"]
+    end
+    subgraph Links["Link import"]
+        L1["Only the five supported sites,<br/>plus the FxTwitter API for X"]
+        L2["Every redirect checked<br/>against the same list"]
+        L3["Timeouts on every download"]
+    end
+    subgraph Account["WhatsApp"]
+        A1["Login stored outside the project folder,<br/>so sharing the code can't leak it"]
+        A2["Network access needs a new<br/>secret link on every start"]
+    end
+```
+
+Good to know:
+
+- **Keep the WhatsApp login folder private.** Anyone with a copy of it can use your WhatsApp account. It lives in `%LOCALAPPDATA%\SoundStickerStudio\wa_auth` on Windows, `~/Library/Application Support/SoundStickerStudio/wa_auth` on macOS and `~/.local/share/sound-sticker-studio/wa_auth` on Linux.
+- **The WhatsApp connection is unofficial.** Sending uses [Baileys](https://github.com/WhiskeySockets/Baileys), not an official API, and WhatsApp may limit accounts that use it. A spare number is the safer choice.
+- **Use `npm ci`**, not `npm install`, so you get exactly the package versions in `package-lock.json`.
