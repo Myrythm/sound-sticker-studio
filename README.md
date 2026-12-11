@@ -6,14 +6,14 @@ Aplikasi lokal berbasis web (Node.js + FFmpeg + yt-dlp) untuk membuat dan mengub
 2. **Mode Terpisah & Edit (Video + Audio Terpisah)** — Unggah atau ambil dari link untuk **Video / Stiker WA animasi** (`.mp4`, `.webp`, `.gif`, link sosmed) dan **Audio terpisah** (`.mp3`, `.ogg`, `.wav`, `.m4a`, atau ekstrak audio langsung dari link YouTube/TikTok/IG/Threads/X). Edit terlebih dahulu dengan preview tersinkronisasi:
    - Potong durasi video & atur kecepatan (`0.5×` – `2×`) + opsi loop otomatis sesuai panjang audio
    - Gelombang suara (*waveform*) interaktif untuk memotong audio, geser sinkronisasi (*offset*), volume, campur suara asli video, dan *fade in / fade out*
-   - Bingkai `512×512` (*Crop Penuh* dengan titik fokus X/Y atau *Fit Utuh* dengan latar transparan/hitam/putih) + teks atas/bawah
+   - Rasio bingkai 1:1, 4:3, 3:4, 16:9, 9:16 atau custom (W:H, antara 1:4 dan 4:1), dengan *Crop Penuh* (titik fokus X/Y) atau *Fit Utuh* (latar transparan/hitam/putih), plus teks atas/bawah yang otomatis mengecil bila tidak muat
 
 ## Format Output
 Karena spesifikasi stiker animasi WhatsApp (`.webp`) tidak mendukung track audio tertanam secara native, setiap render menghasilkan paket lengkap yang siap pakai:
-- `stiker_wa.webp` — Stiker animasi WA `512×512`, kompresi otomatis `≤ 500 KB`, lengkap dengan metadata EXIF Pack WhatsApp
+- `stiker_wa.webp`: stiker animasi WA `512×512` (rasio selain 1:1 diletakkan di tengah dengan sisa area transparan), kompresi otomatis `≤ 500 KB`, lengkap dengan metadata EXIF Pack WhatsApp
 - `audio_vn_wa.ogg` — Audio format Opus 48 kHz siap kirim sebagai Voice Note / Audio WA pendamping stiker
 - `audio_stiker.mp3` — Audio universal MP3
-- `stiker_video_audio.mp4` — Video kotak `512×512` (H.264 + AAC) bersuara yang langsung bisa diputar di chat/Status WA
+- `stiker_video_audio.mp4`: video bersuara (H.264 + AAC) sesuai rasio pilihan, sisi terpanjang 512 px (misalnya 16:9 jadi `512×288`), langsung bisa diputar di chat/Status WA
 - `stiker_wa_paket.zip` — Seluruh file di atas dalam satu arsip ZIP
 
 ## Menjalankan Aplikasi

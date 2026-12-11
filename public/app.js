@@ -10,6 +10,17 @@ const PLATFORM_LABELS = {
 };
 const LINK_HINT_DEFAULT = 'YouTube, TikTok, Instagram, Threads and X links work.';
 const THEME_KEY = 'sound-sticker-theme';
+const STICKER_SIZE = 512;
+const MAX_ASPECT = 4;
+const RATIO_PRESETS = {
+  '1:1': [1, 1],
+  '4:3': [4, 3],
+  '3:4': [3, 4],
+  '16:9': [16, 9],
+  '9:16': [9, 16]
+};
+// Horizontal room kept free on each side of a caption, in export pixels.
+const CAPTION_SIDE_MARGIN = 16;
 
 const DEFAULTS = {
   mode: 'direct', // 'direct' = clip's own sound, 'separate' = different audio
@@ -21,6 +32,9 @@ const DEFAULTS = {
   originalAudioMix: 0,
   fadeIn: false,
   fadeOut: false,
+  ratioPreset: '1:1', // a key of RATIO_PRESETS, or 'custom'
+  aspectW: 1,
+  aspectH: 1,
   fitMode: 'cover',
   bgMode: 'transparent',
   zoom: 1.0,
@@ -68,6 +82,8 @@ const els = {
   matStatus: $('matStatus'),
   webpCapBadge: $('webpCapBadge'),
   toggleMuteBtn: $('toggleMuteBtn'),
+  stageFrame: $('stageFrame'),
+  stageBox: $('stageBox'),
   squareStage: $('squareStage'),
   stageEmpty: $('stageEmpty'),
   primaryVideoInput: $('primaryVideoInput'),
@@ -84,6 +100,10 @@ const els = {
   currentTimeText: $('currentTimeText'),
   totalTimeText: $('totalTimeText'),
   frameTools: $('frameTools'),
+  ratioGroup: $('ratioGroup'),
+  ratioCustom: $('ratioCustom'),
+  ratioCustomW: $('ratioCustomW'),
+  ratioCustomH: $('ratioCustomH'),
   hudFitGroup: $('hudFitGroup'),
   zoomOutBtn: $('zoomOutBtn'),
   hudZoomRange: $('hudZoomRange'),
@@ -201,6 +221,7 @@ const els = {
   waSzSticker: $('waSzSticker'),
   waSzVn: $('waSzVn'),
   waSzVideo: $('waSzVideo'),
+  waVideoSub: $('waVideoSub'),
   waTargetGroup: $('waTargetGroup'),
   waPhoneWrap: $('waPhoneWrap'),
   waTargetPhoneInput: $('waTargetPhoneInput'),
@@ -363,21 +384,119 @@ function hideCropGuide(delayMs = 260) {
   }, delayMs);
 }
 
+/* ---------- ASPECT RATIO (same rules as lib/media.js) ---------- */
+// Whole numbers from 1 to 100, kept between 1:4 and 4:1.
+function normalizeAspect(rawW, rawH) {
+  let w = Math.round(clamp(Number(rawW) || 1, 1, 100));
+  let h = Math.round(clamp(Number(rawH) || 1, 1, 100));
+  if (w / h > MAX_ASPECT) h = Math.ceil(w / MAX_ASPECT);
+  if (h / w > MAX_ASPECT) w = Math.ceil(h / MAX_ASPECT);
+  return { w, h };
+}
+
+// The exported picture's size: long side 512, both sides even.
+function frameSize(aspectW = state.aspectW, aspectH = state.aspectH) {
+  const even = (n) => Math.max(2, Math.round(n / 2) * 2);
+  if (aspectW >= aspectH) {
+    return { width: STICKER_SIZE, height: even((STICKER_SIZE * aspectH) / aspectW) };
+  }
+  return { width: even((STICKER_SIZE * aspectW) / aspectH), height: STICKER_SIZE };
+}
+
+// Shapes the preview like the exported picture, its long side as wide as the square slot.
+function applyStageShape() {
+  const { width, height } = frameSize();
+  els.stageBox.style.aspectRatio = `${width} / ${height}`;
+  els.stageBox.style.width = `${Math.min(1, width / height) * 100}%`;
+}
+
+function syncRatioControls({ writeFields = true } = {}) {
+  setPressed(els.ratioGroup, '[data-ratio]', (b) => b.dataset.ratio === state.ratioPreset);
+  els.ratioCustom.classList.toggle('hidden', state.ratioPreset !== 'custom');
+  if (writeFields) {
+    els.ratioCustomW.value = String(state.aspectW);
+    els.ratioCustomH.value = String(state.aspectH);
+  }
+}
+
+// writeFields: false while someone is still typing, so the fields don't change under them.
+function setAspect(aspectW, aspectH, { writeFields = true } = {}) {
+  const { w, h } = normalizeAspect(aspectW, aspectH);
+  const changed = w !== state.aspectW || h !== state.aspectH;
+  state.aspectW = w;
+  state.aspectH = h;
+  syncRatioControls({ writeFields });
+  applyStageShape();
+  if (changed) {
+    resetCropAndZoom();
+  } else {
+    updateVisualPreview();
+  }
+}
+
+function setRatioPreset(preset) {
+  if (preset === 'custom') {
+    // Start from the ratio already showing, so the picture doesn't jump.
+    state.ratioPreset = 'custom';
+    syncRatioControls();
+    els.ratioCustomW.focus();
+    els.ratioCustomW.select();
+    return;
+  }
+  const pair = RATIO_PRESETS[preset];
+  if (!pair) return;
+  state.ratioPreset = preset;
+  setAspect(pair[0], pair[1]);
+}
+
+// Previews the custom fields as they are typed; on "change" the fields are corrected to
+// the ratio actually used. A value that can't be used yet (empty, 0) waits for "change".
+function readCustomRatio({ commit = false } = {}) {
+  const w = Number(els.ratioCustomW.value);
+  const h = Number(els.ratioCustomH.value);
+  const usable = Number.isFinite(w) && Number.isFinite(h) && w >= 1 && h >= 1;
+  if (!usable && !commit) return;
+  setAspect(usable ? w : state.aspectW, usable ? h : state.aspectH, { writeFields: commit });
+}
+
 /* ---------- FRAMING (pixel-matched to the export) ---------- */
 function computeStageLayout() {
-  const S = els.squareStage.clientWidth || 420;
+  const SW = els.squareStage.clientWidth || 420;
+  const SH = els.squareStage.clientHeight || SW;
   const W = els.previewVideo.videoWidth || state.video?.width || 512;
   const H = els.previewVideo.videoHeight || state.video?.height || 512;
   const scale = state.fitMode === 'cover'
-    ? Math.max(S / W, S / H) * state.zoom
-    : Math.min(S / W, S / H) * state.zoom;
+    ? Math.max(SW / W, SH / H) * state.zoom
+    : Math.min(SW / W, SH / H) * state.zoom;
   const renderW = W * scale;
   const renderH = H * scale;
-  const overflowX = Math.max(0, renderW - S);
-  const overflowY = Math.max(0, renderH - S);
-  const tx = overflowX > 0 ? -overflowX * state.cropX : (S - renderW) / 2;
-  const ty = overflowY > 0 ? -overflowY * state.cropY : (S - renderH) / 2;
-  return { S, W, H, scale, renderW, renderH, overflowX, overflowY, tx, ty };
+  const overflowX = Math.max(0, renderW - SW);
+  const overflowY = Math.max(0, renderH - SH);
+  const tx = overflowX > 0 ? -overflowX * state.cropX : (SW - renderW) / 2;
+  const ty = overflowY > 0 ? -overflowY * state.cropY : (SH - renderH) / 2;
+  return { SW, SH, W, H, scale, renderW, renderH, overflowX, overflowY, tx, ty };
+}
+
+// Largest font size, up to the chosen one, at which a caption fits the frame on one line.
+// Measured with the preview's font; the export draws with the same face (Impact).
+const captionMeasure = document.createElement('canvas').getContext('2d');
+function fitCaptionSize(text, size, frameWidth) {
+  const t = String(text || '').trim();
+  if (!t) return size;
+  const room = frameWidth - 2 * CAPTION_SIDE_MARGIN;
+  captionMeasure.font = `800 ${size}px Impact, 'Arial Black', sans-serif`;
+  const border = Math.max(2, Math.round(size * 0.1));
+  const width = captionMeasure.measureText(t).width + 2 * border;
+  if (width <= room) return size;
+  return Math.max(8, Math.floor((size * room) / width));
+}
+
+function captionSizes() {
+  const { width } = frameSize();
+  return {
+    top: fitCaptionSize(state.topText, state.fontSize, width),
+    bottom: fitCaptionSize(state.bottomText, state.fontSize, width)
+  };
 }
 
 function setFitMode(fit) {
@@ -453,16 +572,17 @@ function updateVisualPreview() {
   const isCropModified = state.zoom > 1.001 || Math.abs(state.cropX - 0.5) > 0.005 || Math.abs(state.cropY - 0.5) > 0.005;
   els.hudResetCropBtn.disabled = !hasVideo || !isCropModified;
 
-  // Caption preview scaled from the 512 px export canvas
-  const scaledFont = Math.max(14, Math.round((state.fontSize / 512) * layout.S));
+  // Caption preview scaled from the export frame (its long side is 512 px)
+  const pxPerExportPx = layout.SW / frameSize().width;
+  const sizes = captionSizes();
   const hasText = Boolean(state.topText.trim() || state.bottomText.trim());
   els.captionLayer.classList.toggle('hidden', !hasText || !hasVideo);
   els.captionTopPreview.textContent = state.topText;
   els.captionBottomPreview.textContent = state.bottomText;
   els.captionTopPreview.style.color = state.textColor;
   els.captionBottomPreview.style.color = state.textColor;
-  els.captionTopPreview.style.fontSize = `${scaledFont}px`;
-  els.captionBottomPreview.style.fontSize = `${scaledFont}px`;
+  els.captionTopPreview.style.fontSize = `${(sizes.top * pxPerExportPx).toFixed(1)}px`;
+  els.captionBottomPreview.style.fontSize = `${(sizes.bottom * pxPerExportPx).toFixed(1)}px`;
   els.fontSizeVal.textContent = `${state.fontSize} px`;
 }
 
@@ -844,9 +964,9 @@ function toggleTheme() {
 }
 
 /* ---------- PREVIEW SIZE ---------- */
-// The square fills whatever height the window leaves after the mat's other parts.
+// The preview's square slot fills whatever height the window leaves after the mat's other parts.
 function updateMatChrome() {
-  const chrome = els.mat.offsetHeight - els.squareStage.offsetHeight;
+  const chrome = els.mat.offsetHeight - els.stageFrame.offsetHeight;
   if (chrome > 0) document.documentElement.style.setProperty('--mat-chrome', `${chrome}px`);
 }
 
@@ -1071,6 +1191,8 @@ function clearSeparateAudio({ silent = false } = {}) {
 
 // Push every control back in line with state (used on start and after "Start over").
 function syncControlsFromState() {
+  syncRatioControls();
+  applyStageShape();
   setPressed(els.speedGroup, '[data-speed]', (b) => Number(b.dataset.speed) === state.videoSpeed);
   setPressed(els.hudFitGroup, '[data-fit]', (b) => b.dataset.fit === state.fitMode);
   setPressed(els.bgModeGroup, '[data-bg]', (b) => b.dataset.bg === state.bgMode);
@@ -1230,7 +1352,7 @@ function getChosenItems() {
   const labels = [];
   if (items.sticker) labels.push(items.includeAudioInSticker ? 'Sticker with sound' : 'Sticker');
   if (items.voiceNote) labels.push('Voice note');
-  if (items.video) labels.push('Square video');
+  if (items.video) labels.push('Video');
   return { items, labels };
 }
 
@@ -1352,6 +1474,7 @@ async function handleRender() {
 
   try {
     const sep = usesSeparateAudio();
+    const fitted = captionSizes();
     const payload = {
       mode: state.mode,
       videoId: state.video.id,
@@ -1367,6 +1490,8 @@ async function handleRender() {
       originalAudioMix: (sep ? state.originalAudioMix : state.directVolume) / 100,
       fadeIn: state.fadeIn,
       fadeOut: state.fadeOut,
+      aspectW: state.aspectW,
+      aspectH: state.aspectH,
       fitMode: state.fitMode,
       bgMode: state.bgMode,
       zoom: Number(state.zoom.toFixed(3)),
@@ -1376,6 +1501,8 @@ async function handleRender() {
       bottomText: state.bottomText,
       textColor: state.textColor,
       fontSize: state.fontSize,
+      topFontSize: fitted.top,
+      bottomFontSize: fitted.bottom,
       fontStyle: 'meme',
       fps: state.fps,
       autoLimit500kb: state.autoLimit500kb,
@@ -1397,6 +1524,9 @@ async function handleRender() {
     els.resultWebpImg.src = data.files.webp.url + bust;
     els.resultWebpMeta.textContent = `512 × 512, ${data.webpFps} fps, ${formatSeconds(data.webpDuration)}, quality ${data.webpQuality}`;
     els.resultMp4Video.src = data.files.mp4.url + bust;
+    if (data.frameWidth && data.frameHeight) {
+      els.waVideoSub.textContent = `${data.frameWidth} × ${data.frameHeight} video with sound`;
+    }
 
     const size = formatBytes(data.files.webp.size);
     els.resultSizeBadge.textContent = data.waCompliant ? size : `${size}, over 500 KB`;
@@ -1733,6 +1863,14 @@ els.toggleMuteBtn.addEventListener('click', () => {
 });
 
 // Framing
+els.ratioGroup.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-ratio]');
+  if (btn) setRatioPreset(btn.dataset.ratio);
+});
+[els.ratioCustomW, els.ratioCustomH].forEach((input) => {
+  input.addEventListener('input', () => readCustomRatio());
+  input.addEventListener('change', () => readCustomRatio({ commit: true }));
+});
 els.zoomOutBtn.addEventListener('click', () => setZoom(state.zoom - 0.1, { flashGuide: true }));
 els.zoomInBtn.addEventListener('click', () => setZoom(state.zoom + 0.1, { flashGuide: true }));
 els.hudZoomRange.addEventListener('input', () => setZoom(Number(els.hudZoomRange.value), { flashGuide: true }));

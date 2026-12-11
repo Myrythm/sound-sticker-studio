@@ -494,10 +494,21 @@ p {
   color: var(--warn);
 }
 
-/* Square preview framed by crop marks */
+/* Preview framed by crop marks. The frame is a square slot; the box inside it takes the
+   chosen aspect ratio with its long side as wide as the slot (app.js sets its size). */
 .stage-frame {
   position: relative;
   margin: 10px 12px;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
 }
 
 .mark {
@@ -516,7 +527,7 @@ p {
 .square-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: 100%;
   overflow: hidden;
   border-radius: 3px;
   user-select: none;
@@ -670,7 +681,7 @@ p {
   font-weight: 800;
   line-height: 1.1;
   color: #FFFFFF;
-  word-break: break-word;
+  white-space: nowrap;
   text-shadow:
     -2px -2px 0 #000,
      2px -2px 0 #000,
@@ -753,6 +764,54 @@ p {
 
 .frame-tools.is-disabled {
   opacity: 0.45;
+}
+
+.ratio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+}
+
+.ratio-row .seg-on-mat .seg-btn {
+  padding: 0 10px;
+}
+
+.ratio-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ratio-input {
+  width: 52px;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--on-mat);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.ratio-input:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.ratio-input:focus {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px rgba(255, 200, 61, 0.25);
+}
+
+.ratio-sep {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-mat-2);
 }
 
 .zoom-controls {

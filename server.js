@@ -489,6 +489,8 @@ async function handleRender(req, res) {
       webpFps: result.webpFps,
       webpQuality: result.webpQuality,
       waCompliant: result.waCompliant,
+      frameWidth: result.frameWidth,
+      frameHeight: result.frameHeight,
       files: {
         webp: withUrls(result.files.webp),
         mp4: withUrls(result.files.mp4),

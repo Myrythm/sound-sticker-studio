@@ -59,7 +59,8 @@
           </button>
         </div>
 
-        <div class="stage-frame">
+        <div class="stage-frame" id="stageFrame">
+          <div class="stage-box" id="stageBox">
           <span class="mark mark-tl" aria-hidden="true"></span>
           <span class="mark mark-tr" aria-hidden="true"></span>
           <span class="mark mark-bl" aria-hidden="true"></span>
@@ -99,6 +100,7 @@
               <span id="stageLoadingText">Loading…</span>
             </div>
           </div>
+          </div>
         </div>
 
         <div class="transport-bar">
@@ -120,8 +122,24 @@
         </div>
 
         <div class="frame-tools is-disabled" id="frameTools" inert>
+          <div class="ratio-row">
+            <div class="seg-group seg-on-mat" id="ratioGroup" role="group" aria-label="Aspect ratio">
+              <button type="button" class="seg-btn is-active" data-ratio="1:1" aria-pressed="true" title="Square">1:1</button>
+              <button type="button" class="seg-btn" data-ratio="4:3" aria-pressed="false" title="Landscape 4:3">4:3</button>
+              <button type="button" class="seg-btn" data-ratio="3:4" aria-pressed="false" title="Portrait 3:4">3:4</button>
+              <button type="button" class="seg-btn" data-ratio="16:9" aria-pressed="false" title="Widescreen 16:9">16:9</button>
+              <button type="button" class="seg-btn" data-ratio="9:16" aria-pressed="false" title="Tall 9:16">9:16</button>
+              <button type="button" class="seg-btn" data-ratio="custom" aria-pressed="false" title="Set your own ratio">Custom</button>
+            </div>
+            <div class="ratio-custom hidden" id="ratioCustom" role="group" aria-label="Custom aspect ratio" title="Whole numbers from 1 to 100, between 1:4 and 4:1">
+              <input type="number" id="ratioCustomW" class="ratio-input tabular-nums" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="Ratio width" />
+              <span class="ratio-sep" aria-hidden="true">:</span>
+              <input type="number" id="ratioCustomH" class="ratio-input tabular-nums" min="1" max="100" step="1" value="1" inputmode="numeric" aria-label="Ratio height" />
+            </div>
+          </div>
+
           <div class="seg-group seg-on-mat" id="hudFitGroup" role="group" aria-label="Framing">
-            <button type="button" class="seg-btn is-active" data-fit="cover" aria-pressed="true" title="Fill the square and crop the edges">Fill</button>
+            <button type="button" class="seg-btn is-active" data-fit="cover" aria-pressed="true" title="Fill the frame and crop the edges">Fill</button>
             <button type="button" class="seg-btn" data-fit="contain" aria-pressed="false" title="Show the whole frame with a background">Fit</button>
           </div>
 
@@ -588,8 +606,8 @@
             <label class="check-item" id="waOptVideoRow">
               <input type="checkbox" id="waPickVideo" />
               <span class="check-text">
-                <span class="check-title">Square video</span>
-                <span class="check-sub">512 × 512 video with sound</span>
+                <span class="check-title">Video</span>
+                <span class="check-sub" id="waVideoSub">512 × 512 video with sound</span>
               </span>
               <span class="file-size tabular-nums" id="waSzVideo"></span>
             </label>
@@ -639,7 +657,7 @@
                 <span class="file-size tabular-nums" id="szMp3"></span>
               </a>
               <a id="dlMp4" class="dl-row" download>
-                <span>Square video <span class="ext">.mp4</span></span>
+                <span>Video <span class="ext">.mp4</span></span>
                 <span class="file-size tabular-nums" id="szMp4"></span>
               </a>
             </div>
