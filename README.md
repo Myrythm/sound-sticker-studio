@@ -21,7 +21,17 @@ Karena spesifikasi stiker animasi WhatsApp (`.webp`) tidak mendukung track audio
 Pastikan **Node.js ≥ 20** dan **FFmpeg** tersedia di `PATH`, lalu jalankan:
 
 ```powershell
+npm ci
 npm start
 ```
 
 Buka di browser: `http://localhost:3456`
+
+## Keamanan
+
+- Studio hanya bisa dibuka dari komputer ini (`127.0.0.1`). Kalau `HOST` diubah (misalnya `HOST=0.0.0.0`) supaya bisa dibuka dari HP, perangkat lain harus membuka link rahasia yang dicetak di terminal saat studio dijalankan. Link itu berganti setiap kali studio dijalankan ulang.
+- Nama host tambahan bisa diizinkan lewat `ALLOWED_HOSTS`, contoh: `ALLOWED_HOSTS=pc-saya.local`.
+- Login WhatsApp disimpan di luar folder proyek: `%LOCALAPPDATA%\SoundStickerStudio\wa_auth` (Windows), `~/Library/Application Support/SoundStickerStudio/wa_auth` (macOS), atau `~/.local/share/sound-sticker-studio/wa_auth` (Linux). Lokasinya bisa diganti dengan `WA_AUTH_DIR`. Siapa pun yang punya salinan folder ini bisa memakai akun WhatsApp Anda, jadi jangan dibagikan.
+- Pengiriman ke WhatsApp memakai koneksi WhatsApp Web tidak resmi (Baileys). WhatsApp bisa membatasi akun yang memakainya, jadi lebih aman memakai nomor cadangan.
+- Untuk impor link YouTube, pasang [Deno](https://deno.com) (`winget install DenoLand.Deno`). yt-dlp otomatis memakainya karena lebih terisolasi daripada Node.
+- Pakai `npm ci` (bukan `npm install`) supaya versi paket sama persis dengan `package-lock.json`.

@@ -19,10 +19,25 @@ const TMP_ROOT = path.join(__dirname, '.tmp_studio');
 const UPLOADS_DIR = path.join(TMP_ROOT, 'uploads');
 const JOBS_DIR = path.join(TMP_ROOT, 'jobs');
 const MAX_UPLOAD_BYTES = 250 * 1024 * 1024; // 250 MB
+const TEMP_MAX_AGE_MS = 2 * 60 * 60 * 1000; // uploads and exports are kept for 2 hours
+
+// The WhatsApp login is kept in the user's own app-data folder, outside the project,
+// so zipping, sharing or syncing the project folder can't leak it.
+function defaultDataDir() {
+  if (process.platform === 'win32') {
+    return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'SoundStickerStudio');
+  }
+  if (process.platform === 'darwin') {
+    return path.join(os.homedir(), 'Library', 'Application Support', 'SoundStickerStudio');
+  }
+  return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'sound-sticker-studio');
+}
+const WA_AUTH_DIR = process.env.WA_AUTH_DIR ? path.resolve(process.env.WA_AUTH_DIR) : path.join(defaultDataDir(), 'wa_auth');
+const LEGACY_WA_AUTH_DIR = path.join(TMP_ROOT, 'wa_auth');
 
 const mediaStore = new Map();
 const jobStore = new Map();
-const waSender = getWhatsAppSender(TMP_ROOT);
+const waSender = getWhatsAppSender(WA_AUTH_DIR);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -140,6 +155,34 @@ function setSecurityHeaders(res) {
   }
 }
 
+/* ---------- Network access ----------
+ * When HOST is not a loopback address, other devices can reach the studio.
+ * They must then open it once with a secret link printed at startup.
+ */
+const LOOPBACK_BINDS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
+const NETWORK_KEY = LOOPBACK_BINDS.has(HOST.toLowerCase()) ? null : crypto.randomBytes(18).toString('base64url');
+const KEY_COOKIE = 'studio_key';
+
+function isLoopbackClient(req) {
+  const addr = req.socket.remoteAddress || '';
+  return addr === '::1' || addr.startsWith('127.') || addr.startsWith('::ffff:127.');
+}
+
+function keyMatches(value) {
+  if (!value || !NETWORK_KEY) return false;
+  const given = Buffer.from(String(value));
+  const expected = Buffer.from(NETWORK_KEY);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
+function readCookie(req, name) {
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === name) return v.join('=');
+  }
+  return null;
+}
+
 function rejectRequest(res, status, message) {
   res.setHeader('Connection', 'close');
   sendJson(res, status, { error: message });
@@ -155,6 +198,8 @@ function sendJson(res, status, payload) {
   res.end(body);
 }
 
+const WINDOWS_RESERVED_NAME = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+
 function sanitizeFilename(rawName, fallback = 'media.bin') {
   const decoded = (() => {
     try {
@@ -163,8 +208,14 @@ function sanitizeFilename(rawName, fallback = 'media.bin') {
       return rawName || '';
     }
   })();
-  const base = path.basename(decoded || fallback).replace(/[^a-zA-Z0-9._-]/g, '_');
-  return base || fallback;
+  const base = path.basename(decoded)
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .slice(-120)
+    // No ".", "..", hidden names, or trailing dots (Windows drops them).
+    .replace(/^\.+|\.+$/g, '');
+  if (!base) return fallback;
+  // Names like CON or NUL.mp4 are devices on Windows, not files.
+  return WINDOWS_RESERVED_NAME.test(base) ? `_${base}` : base;
 }
 
 async function readJsonBody(req, limitBytes = 2 * 1024 * 1024) {
@@ -451,21 +502,40 @@ async function handleRender(req, res) {
   }
 }
 
+// Removes folders this run doesn't know about (left by earlier runs) once they're old.
+async function sweepUnknownFolders(dir, store, now) {
+  let names = [];
+  try {
+    names = await fsp.readdir(dir);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    if (store.has(name)) continue;
+    const full = path.join(dir, name);
+    const stat = await fsp.stat(full).catch(() => null);
+    if (stat && now - stat.mtimeMs > TEMP_MAX_AGE_MS) {
+      await fsp.rm(full, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+}
+
 async function cleanupOldTempFiles() {
-  const maxAgeMs = 2 * 60 * 60 * 1000;
   const now = Date.now();
   for (const [id, rec] of mediaStore.entries()) {
-    if (now - rec.createdAt > maxAgeMs) {
+    if (now - rec.createdAt > TEMP_MAX_AGE_MS) {
       mediaStore.delete(id);
       await fsp.rm(path.join(UPLOADS_DIR, id), { recursive: true, force: true }).catch(() => {});
     }
   }
   for (const [id, rec] of jobStore.entries()) {
-    if (now - rec.createdAt > maxAgeMs) {
+    if (now - rec.createdAt > TEMP_MAX_AGE_MS) {
       jobStore.delete(id);
       await fsp.rm(rec.dir, { recursive: true, force: true }).catch(() => {});
     }
   }
+  await sweepUnknownFolders(UPLOADS_DIR, mediaStore, now);
+  await sweepUnknownFolders(JOBS_DIR, jobStore, now);
 }
 
 async function initWorkspace() {
@@ -484,6 +554,22 @@ const server = http.createServer(async (req, res) => {
 
     const urlObj = new URL(req.url || '/', 'http://localhost');
     const pathname = urlObj.pathname;
+
+    if (NETWORK_KEY && !isLoopbackClient(req)) {
+      if (req.method === 'GET' && keyMatches(urlObj.searchParams.get('key'))) {
+        res.writeHead(303, {
+          'Set-Cookie': `${KEY_COOKIE}=${NETWORK_KEY}; HttpOnly; SameSite=Strict; Path=/`,
+          Location: '/',
+          'Cache-Control': 'no-store'
+        });
+        res.end();
+        return;
+      }
+      if (!keyMatches(readCookie(req, KEY_COOKIE))) {
+        rejectRequest(res, 401, 'Open the studio with the link shown in the terminal where it is running.');
+        return;
+      }
+    }
 
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       if (!isSameOrigin(req)) {
@@ -593,9 +679,28 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+function printStartupInfo() {
+  console.log(`Sound Sticker Studio is running at http://localhost:${PORT}`);
+  if (!NETWORK_KEY) return;
+  const lanHosts = [...ALLOWED_HOSTNAMES].filter(
+    (h) => !LOOPBACK_BINDS.has(h) && !h.startsWith('[fe80') && !h.startsWith('[::ffff')
+  );
+  console.log('');
+  console.log(`HOST is ${HOST}, so other devices on your network can reach the studio.`);
+  console.log('They need this private link (it changes every time the studio starts):');
+  for (const h of lanHosts) {
+    console.log(`  http://${h}:${PORT}/?key=${NETWORK_KEY}`);
+  }
+  console.log('Anyone with the link can use the studio and send from your linked WhatsApp.');
+  console.log('To keep it on this computer only, start without HOST.');
+}
+
 initWorkspace().then(() => {
   setInterval(cleanupOldTempFiles, 15 * 60 * 1000).unref();
   server.listen(PORT, HOST, () => {
-    console.log(`Sound Sticker Studio is running at http://localhost:${PORT}`);
+    printStartupInfo();
+    // Only after the port is ours, so a second copy that fails to start can't move files in use.
+    waSender.moveLegacyAuth(LEGACY_WA_AUTH_DIR);
+    cleanupOldTempFiles();
   });
 });
